@@ -1,3 +1,4 @@
+```prisma
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
@@ -170,3 +171,4 @@ model ClassEnrollment {
   @@index([status])
   @@index([isDeleted])
 }
+```
