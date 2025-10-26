@@ -1,15 +1,28 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { CreateGymDto } from './dto/create-gym.dto';
 import { UpdateGymDto } from './dto/update-gym.dto';
+import { DrizzleAsyncProvider } from '@/drizzle/drizzle.provider';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import * as sc from '@/drizzle/schema';
 
 @Injectable()
 export class GymsService {
-  create(createGymDto: CreateGymDto) {
-    return 'This action adds a new gym';
+
+  constructor(
+    @Inject(DrizzleAsyncProvider)
+    private readonly drizzle: NodePgDatabase<typeof sc>
+  ) {}
+
+  async create(createGymDto: CreateGymDto) {
+    try {
+      return await this.drizzle.insert(sc.gyms).values(createGymDto).returning();
+    } catch (error) {
+      throw new InternalServerErrorException('Failed to create gym');
+    }
   }
 
   findAll() {
-    return `This action returns all gyms`;
+    return this.drizzle.select().from(sc.gyms);
   }
 
   findOne(id: number) {
