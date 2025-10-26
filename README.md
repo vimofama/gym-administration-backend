@@ -1,98 +1,116 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# CrossFit Administration App — Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Repositorio de la API backend para la aplicación de administración de centros deportivos.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Este proyecto usa NestJS + Prisma (PostgreSQL) y contiene la lógica para usuarios, gimnasios, clases y matrículas.
 
-## Description
+## Contenido rápido
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Lenguaje: TypeScript
+- Framework: NestJS
+- ORM: Prisma (cliente generado en `generated/prisma`)
+- Gestor de paquetes: pnpm (usa `pnpm dlx` en lugar de `npx`)
 
-## Project setup
+## Requisitos
 
-```bash
-$ pnpm install
+- Node.js 18+ recomendado
+- pnpm instalado
+- PostgreSQL (o una URL compatible en `DATABASE_URL`)
+
+## Instalación
+
+1. Instala dependencias desde la raíz del proyecto `backend-app`:
+
+```powershell
+pnpm install
 ```
 
-## Compile and run the project
+2. Crea un archivo `.env` en la carpeta `backend-app` con la variable:
 
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+```text
+DATABASE_URL="postgresql://usuario:contraseña@host:5432/dbname?schema=public"
 ```
 
-## Run tests
+Nota: asegúrate de ejecutar los comandos desde la carpeta `backend-app` para que Prisma encuentre `prisma/schema.prisma` y el `.env` local.
 
-```bash
-# unit tests
-$ pnpm run test
+## comandos útiles de Prisma (usar pnpm dlx)
 
-# e2e tests
-$ pnpm run test:e2e
+- Generar cliente (después de editar `schema.prisma`):
 
-# test coverage
-$ pnpm run test:cov
+```powershell
+pnpm dlx prisma generate --schema=prisma/schema.prisma
 ```
 
-## Deployment
+- Ejecutar migraciones y crear la base de datos localmente (ejecutar desde `backend-app`):
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+```powershell
+pnpm dlx prisma migrate dev --schema=prisma/schema.prisma --name init
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+- Abrir Prisma Studio (explorar datos):
 
-## Resources
+```powershell
+pnpm dlx prisma studio --schema=prisma/schema.prisma
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+- Traer esquema desde DB existente:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```powershell
+pnpm dlx prisma db pull --schema=prisma/schema.prisma
+```
 
-## Support
+Si recibes error "Missing required environment variable: DATABASE_URL":
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- Verifica que el `.env` esté en `backend-app/` y tenga `DATABASE_URL` definido.
+- Ejecuta los comandos desde la carpeta `backend-app` (ej. `cd C:\ruta\a\backend-app`).
+- Alternativamente, exporta la variable en PowerShell antes de correr el comando:
 
-## Stay in touch
+```powershell
+$env:DATABASE_URL = "postgresql://user:pass@host:5432/dbname"
+pnpm dlx prisma migrate dev --schema=prisma/schema.prisma --name init
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Estructura de datos / Entidades (resumen)
 
-## License
+Las entidades principales están modeladas en `prisma/schema.prisma`. Resumen:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- User: representa usuarios del sistema (admins, coaches, members). Campos clave: `id`, `email`, `password`, `firstName`, `lastName`, `role`, `isActive`.
+- Gym: datos del centro deportivo (nombre, dirección, contacto, estado `isActive`).
+- UserGym: relación N-N entre usuarios y gimnasios con información de membresía (`membershipType`, `membershipStatus`, `startDate`, `endDate`).
+- Class: clases programadas en un `Gym` con `instructorId`, `capacity`, `date`, `startTime`, `endTime`, `status`.
+- ClassEnrollment: matrícula de un `User` en una `Class`, con `status` (ENROLLED, ATTENDED, etc.) y una restricción única por `classId + userId`.
+
+Enums importantes definidos en Prisma:
+
+- RoleType: SUPER_ADMIN, ADMIN, COACH, MEMBER
+- MembershipStatus: ACTIVE, PENDING, PAUSED, CANCELLED, EXPIRED
+- ClassStatus: SCHEDULED, ONGOING, COMPLETED, CANCELLED
+- EnrollmentStatus: ENROLLED, ATTENDED, ABSENT, CANCELLED
+
+### Consideraciones de seguridad
+
+- Nunca expongas `password` en respuestas API. Usa DTOs o mapea los objetos devueltos por Prisma para omitir campos sensibles.
+- Valida roles y permisos (ej. solo COACH o ADMIN puede crear clases para un gym).
+
+## Ejecutar la app
+
+- Modo desarrollo (desde `backend-app`):
+
+```powershell
+pnpm run start:dev
+```
+
+## Notas finales
+
+- Mantén el `.env` fuera del control de versiones.
+- Ejecuta siempre comandos de Prisma desde la carpeta que contiene `prisma/schema.prisma` (aquí `backend-app`).
+- Si tienes problemas adicionales con Prisma, comparte el error completo y el contenido de `.env` (sin credenciales reales) para diagnosticar.
+
+---
+
+Si quieres, puedo:
+
+- Añadir ejemplos de DTOs/transformers para omitir `password` automáticamente.
+- Agregar scripts npm/pnpm útiles al `package.json` para estandarizar comandos (por ejemplo: `pnpm run prisma:migrate`).
+
+Di qué prefieres y lo hago.
