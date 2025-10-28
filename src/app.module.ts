@@ -8,6 +8,8 @@ import { GymsModule } from './gyms/gyms.module';
 import { ClassesModule } from './classes/classes.module';
 import { AuthModule } from './auth/auth.module';
 import { DrizzleModule } from './drizzle/drizzle.module';
+import { UserGymsModule } from './user-gyms/user-gyms.module';
+import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { DrizzleModule } from './drizzle/drizzle.module';
     GymsModule,
     ClassesModule,
     AuthModule,
+    UserGymsModule,
+    ClassEnrollmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -12,6 +12,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as sc from '@/drizzle/schema';
 import { PaginationDto } from '@/common';
 import { eq } from 'drizzle-orm';
+import { GymEntity } from './entities/gym.entity';
 
 @Injectable()
 export class GymsService {
@@ -22,7 +23,7 @@ export class GymsService {
     private readonly drizzle: NodePgDatabase<typeof sc>,
   ) {}
 
-  async create(createGymDto: CreateGymDto) {
+  async create(createGymDto: CreateGymDto): Promise<GymEntity> {
     try {
       const [gym] = await this.drizzle
         .insert(sc.gyms)
@@ -35,7 +36,10 @@ export class GymsService {
     }
   }
 
-  async findAll(paginationDto: PaginationDto) {
+  async findAll(paginationDto: PaginationDto): Promise<{
+    meta: { total: number; page: number; lastPage: number };
+    data: GymEntity[];
+  }> {
     const { page = 1, limit = 10 } = paginationDto;
     const totalPages = await this.drizzle.$count(sc.gyms);
     const offset = (page - 1) * limit;
@@ -52,7 +56,7 @@ export class GymsService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string): Promise<GymEntity> {
     //? Verificar si es necesario devolver gym con sus relaciones
     const gym = await this.drizzle.query.gyms.findFirst({
       where: eq(sc.gyms.id, id),
@@ -63,7 +67,7 @@ export class GymsService {
     return gym;
   }
 
-  async update(id: string, updateGymDto: UpdateGymDto) {
+  async update(id: string, updateGymDto: UpdateGymDto): Promise<GymEntity> {
     try {
       const [updateGym] = await this.drizzle
         .update(sc.gyms)
@@ -81,7 +85,7 @@ export class GymsService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string): Promise<GymEntity> {
     try {
       const [deletedGym] = await this.drizzle
         .update(sc.gyms)
