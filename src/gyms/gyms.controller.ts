@@ -20,7 +20,6 @@ import {
   ApiOkResponse,
   ApiBadRequestResponse,
   ApiNotFoundResponse,
-  ApiQuery,
   ApiParam,
   ApiBody,
   getSchemaPath,

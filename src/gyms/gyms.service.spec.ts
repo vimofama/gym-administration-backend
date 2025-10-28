@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GymsService } from './gyms.service';
-import { DrizzleAsyncProvider } from '@/drizzle/drizzle.provider';
+import { DrizzleProvider } from '@/drizzle/drizzle.provider';
 import {
   NotFoundException,
   InternalServerErrorException,
@@ -49,7 +49,7 @@ describe('GymsService', () => {
       providers: [
         GymsService,
         {
-          provide: DrizzleAsyncProvider,
+          provide: DrizzleProvider,
           useValue: mockDrizzle,
         },
       ],

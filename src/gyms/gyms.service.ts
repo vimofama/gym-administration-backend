@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { CreateGymDto } from './dto/create-gym.dto';
 import { UpdateGymDto } from './dto/update-gym.dto';
-import { DrizzleAsyncProvider } from '@/drizzle/drizzle.provider';
+import { DrizzleProvider } from '@/drizzle/drizzle.provider';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as sc from '@/drizzle/schema';
 import { PaginationDto } from '@/common';
@@ -18,7 +18,7 @@ export class GymsService {
   private readonly logger = new Logger(GymsService.name);
 
   constructor(
-    @Inject(DrizzleAsyncProvider)
+    @Inject(DrizzleProvider)
     private readonly drizzle: NodePgDatabase<typeof sc>,
   ) {}
 

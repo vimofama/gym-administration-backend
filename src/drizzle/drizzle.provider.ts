@@ -4,13 +4,13 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from './schema';
 
-export const DrizzleAsyncProvider = 'DrizzleAsyncProvider';
+export const DrizzleProvider = 'DrizzleProvider';
 
 export const drizzleProvider = [
   {
-    provide: DrizzleAsyncProvider,
+    provide: DrizzleProvider,
     inject: [ConfigService],
-    useFactory: async (configService: ConfigService) => {
+    useFactory: (configService: ConfigService) => {
       const connectionString = configService.get<string>('DATABASE_URL');
       const pool = new Pool({
         connectionString,
