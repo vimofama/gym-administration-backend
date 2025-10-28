@@ -16,9 +16,9 @@ import { DrizzleModule } from './drizzle/drizzle.module';
     UsersModule,
     GymsModule,
     ClassesModule,
-    AuthModule
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

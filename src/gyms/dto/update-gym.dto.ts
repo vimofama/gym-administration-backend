@@ -1,4 +1,3 @@
-
 import { PartialType } from '@nestjs/swagger';
 import { CreateGymDto } from './create-gym.dto';
 

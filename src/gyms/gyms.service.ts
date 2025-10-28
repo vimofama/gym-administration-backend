@@ -1,4 +1,10 @@
-import { Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateGymDto } from './dto/create-gym.dto';
 import { UpdateGymDto } from './dto/update-gym.dto';
 import { DrizzleAsyncProvider } from '@/drizzle/drizzle.provider';
@@ -9,17 +15,19 @@ import { eq } from 'drizzle-orm';
 
 @Injectable()
 export class GymsService {
-
   private readonly logger = new Logger(GymsService.name);
 
   constructor(
     @Inject(DrizzleAsyncProvider)
-    private readonly drizzle: NodePgDatabase<typeof sc>
-  ) { }
+    private readonly drizzle: NodePgDatabase<typeof sc>,
+  ) {}
 
   async create(createGymDto: CreateGymDto) {
     try {
-      const [gym] = await this.drizzle.insert(sc.gyms).values(createGymDto).returning();
+      const [gym] = await this.drizzle
+        .insert(sc.gyms)
+        .values(createGymDto)
+        .returning();
       return gym;
     } catch (error) {
       this.logger.error('Failed to create gym', error);
@@ -40,13 +48,15 @@ export class GymsService {
       data: await this.drizzle.query.gyms.findMany({
         limit,
         offset,
-      })
+      }),
     };
   }
 
   async findOne(id: string) {
     //? Verificar si es necesario devolver gym con sus relaciones
-    const gym = await this.drizzle.query.gyms.findFirst({ where: eq(sc.gyms.id, id) });
+    const gym = await this.drizzle.query.gyms.findFirst({
+      where: eq(sc.gyms.id, id),
+    });
     if (!gym) {
       throw new NotFoundException(`Gym with id ${id} not found`);
     }
@@ -55,8 +65,11 @@ export class GymsService {
 
   async update(id: string, updateGymDto: UpdateGymDto) {
     try {
-      const [updateGym] = await this.drizzle.update(sc.gyms).set(updateGymDto)
-        .where(eq(sc.gyms.id, id)).returning();
+      const [updateGym] = await this.drizzle
+        .update(sc.gyms)
+        .set(updateGymDto)
+        .where(eq(sc.gyms.id, id))
+        .returning();
       if (!updateGym) {
         throw new NotFoundException(`Gym with id ${id} not found`);
       }
@@ -70,8 +83,11 @@ export class GymsService {
 
   async remove(id: string) {
     try {
-      const [deletedGym] = await this.drizzle.update(sc.gyms).set({ isActive: false, isDeleted: true })
-        .where(eq(sc.gyms.id, id)).returning();
+      const [deletedGym] = await this.drizzle
+        .update(sc.gyms)
+        .set({ isActive: false, isDeleted: true })
+        .where(eq(sc.gyms.id, id))
+        .returning();
       if (!deletedGym) {
         throw new NotFoundException(`Gym with id ${id} not found`);
       }

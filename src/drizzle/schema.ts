@@ -1,114 +1,188 @@
-import { pgTable, varchar, boolean, timestamp, uuid, integer, text, uniqueIndex, index, pgEnum } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  varchar,
+  boolean,
+  timestamp,
+  uuid,
+  integer,
+  text,
+  uniqueIndex,
+  index,
+  pgEnum,
+} from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // Enums
-export const roleTypeEnum = pgEnum('role_type', ['SUPER_ADMIN', 'ADMIN', 'COACH', 'MEMBER']);
-export const membershipStatusEnum = pgEnum('membership_status', ['ACTIVE', 'PENDING', 'PAUSED', 'CANCELLED', 'EXPIRED']);
-export const classStatusEnum = pgEnum('class_status', ['SCHEDULED', 'ONGOING', 'COMPLETED', 'CANCELLED']);
-export const enrollmentStatusEnum = pgEnum('enrollment_status', ['ENROLLED', 'ATTENDED', 'ABSENT', 'CANCELLED']);
+export const roleTypeEnum = pgEnum('role_type', [
+  'SUPER_ADMIN',
+  'ADMIN',
+  'COACH',
+  'MEMBER',
+]);
+export const membershipStatusEnum = pgEnum('membership_status', [
+  'ACTIVE',
+  'PENDING',
+  'PAUSED',
+  'CANCELLED',
+  'EXPIRED',
+]);
+export const classStatusEnum = pgEnum('class_status', [
+  'SCHEDULED',
+  'ONGOING',
+  'COMPLETED',
+  'CANCELLED',
+]);
+export const enrollmentStatusEnum = pgEnum('enrollment_status', [
+  'ENROLLED',
+  'ATTENDED',
+  'ABSENT',
+  'CANCELLED',
+]);
 
 // Tables
-export const users = pgTable('User', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  email: varchar('email', { length: 255 }).notNull().unique(),
-  password: varchar('password', { length: 255 }).notNull(),
-  firstName: varchar('firstName', { length: 255 }).notNull(),
-  lastName: varchar('lastName', { length: 255 }).notNull(),
-  phone: varchar('phone', { length: 50 }),
-  dateOfBirth: timestamp('dateOfBirth'),
-  role: roleTypeEnum('role').default('MEMBER').notNull(),
-  isActive: boolean('isActive').default(true).notNull(),
-  isDeleted: boolean('isDeleted').default(false).notNull(),
-  createdAt: timestamp('createdAt').defaultNow().notNull(),
-  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (table) => ({
-  emailIdx: index('User_email_idx').on(table.email),
-  roleIdx: index('User_role_idx').on(table.role),
-  isDeletedIdx: index('User_isDeleted_idx').on(table.isDeleted),
-}));
+export const users = pgTable(
+  'User',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: varchar('email', { length: 255 }).notNull().unique(),
+    password: varchar('password', { length: 255 }).notNull(),
+    firstName: varchar('firstName', { length: 255 }).notNull(),
+    lastName: varchar('lastName', { length: 255 }).notNull(),
+    phone: varchar('phone', { length: 50 }),
+    dateOfBirth: timestamp('dateOfBirth'),
+    role: roleTypeEnum('role').default('MEMBER').notNull(),
+    isActive: boolean('isActive').default(true).notNull(),
+    isDeleted: boolean('isDeleted').default(false).notNull(),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => ({
+    emailIdx: index('User_email_idx').on(table.email),
+    roleIdx: index('User_role_idx').on(table.role),
+    isDeletedIdx: index('User_isDeleted_idx').on(table.isDeleted),
+  }),
+);
 
-export const gyms = pgTable('Gym', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: varchar('name', { length: 255 }).notNull(),
-  description: text('description'),
-  address: varchar('address', { length: 500 }).notNull(),
-  city: varchar('city', { length: 255 }).notNull(),
-  state: varchar('state', { length: 255 }),
-  country: varchar('country', { length: 255 }).notNull(),
-  zipCode: varchar('zipCode', { length: 20 }),
-  phone: varchar('phone', { length: 50 }).notNull(),
-  email: varchar('email', { length: 255 }).notNull(),
-  isActive: boolean('isActive').default(true).notNull(),
-  isDeleted: boolean('isDeleted').default(false).notNull(),
-  createdAt: timestamp('createdAt').defaultNow().notNull(),
-  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (table) => ({
-  nameIdx: index('Gym_name_idx').on(table.name),
-  isDeletedIdx: index('Gym_isDeleted_idx').on(table.isDeleted),
-}));
+export const gyms = pgTable(
+  'Gym',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 255 }).notNull(),
+    description: text('description'),
+    address: varchar('address', { length: 500 }).notNull(),
+    city: varchar('city', { length: 255 }).notNull(),
+    state: varchar('state', { length: 255 }),
+    country: varchar('country', { length: 255 }).notNull(),
+    zipCode: varchar('zipCode', { length: 20 }),
+    phone: varchar('phone', { length: 50 }).notNull(),
+    email: varchar('email', { length: 255 }).notNull(),
+    isActive: boolean('isActive').default(true).notNull(),
+    isDeleted: boolean('isDeleted').default(false).notNull(),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => ({
+    nameIdx: index('Gym_name_idx').on(table.name),
+    isDeletedIdx: index('Gym_isDeleted_idx').on(table.isDeleted),
+  }),
+);
 
-export const userGyms = pgTable('UserGym', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('userId').notNull().references(() => users.id),
-  gymId: uuid('gymId').notNull().references(() => gyms.id),
-  membershipType: varchar('membershipType', { length: 255 }),
-  membershipStatus: membershipStatusEnum('membershipStatus').default('ACTIVE').notNull(),
-  startDate: timestamp('startDate').defaultNow().notNull(),
-  endDate: timestamp('endDate'),
-  isActive: boolean('isActive').default(true).notNull(),
-  isDeleted: boolean('isDeleted').default(false).notNull(),
-  createdAt: timestamp('createdAt').defaultNow().notNull(),
-  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (table) => ({
-  userGymUnique: uniqueIndex('UserGym_userId_gymId_key').on(table.userId, table.gymId),
-  userIdIdx: index('UserGym_userId_idx').on(table.userId),
-  gymIdIdx: index('UserGym_gymId_idx').on(table.gymId),
-  membershipStatusIdx: index('UserGym_membershipStatus_idx').on(table.membershipStatus),
-  isDeletedIdx: index('UserGym_isDeleted_idx').on(table.isDeleted),
-}));
+export const userGyms = pgTable(
+  'UserGym',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('userId')
+      .notNull()
+      .references(() => users.id),
+    gymId: uuid('gymId')
+      .notNull()
+      .references(() => gyms.id),
+    membershipType: varchar('membershipType', { length: 255 }),
+    membershipStatus: membershipStatusEnum('membershipStatus')
+      .default('ACTIVE')
+      .notNull(),
+    startDate: timestamp('startDate').defaultNow().notNull(),
+    endDate: timestamp('endDate'),
+    isActive: boolean('isActive').default(true).notNull(),
+    isDeleted: boolean('isDeleted').default(false).notNull(),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => ({
+    userGymUnique: uniqueIndex('UserGym_userId_gymId_key').on(
+      table.userId,
+      table.gymId,
+    ),
+    userIdIdx: index('UserGym_userId_idx').on(table.userId),
+    gymIdIdx: index('UserGym_gymId_idx').on(table.gymId),
+    membershipStatusIdx: index('UserGym_membershipStatus_idx').on(
+      table.membershipStatus,
+    ),
+    isDeletedIdx: index('UserGym_isDeleted_idx').on(table.isDeleted),
+  }),
+);
 
-export const classes = pgTable('Class', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: varchar('name', { length: 255 }).notNull(),
-  description: text('description'),
-  gymId: uuid('gymId').notNull().references(() => gyms.id),
-  instructorId: uuid('instructorId').notNull().references(() => users.id),
-  capacity: integer('capacity').notNull(),
-  duration: integer('duration').notNull(),
-  difficulty: varchar('difficulty', { length: 50 }).notNull(),
-  date: timestamp('date').notNull(),
-  startTime: varchar('startTime', { length: 10 }).notNull(),
-  endTime: varchar('endTime', { length: 10 }).notNull(),
-  status: classStatusEnum('status').default('SCHEDULED').notNull(),
-  isActive: boolean('isActive').default(true).notNull(),
-  isDeleted: boolean('isDeleted').default(false).notNull(),
-  createdAt: timestamp('createdAt').defaultNow().notNull(),
-  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (table) => ({
-  gymIdIdx: index('Class_gymId_idx').on(table.gymId),
-  instructorIdIdx: index('Class_instructorId_idx').on(table.instructorId),
-  dateIdx: index('Class_date_idx').on(table.date),
-  statusIdx: index('Class_status_idx').on(table.status),
-  isDeletedIdx: index('Class_isDeleted_idx').on(table.isDeleted),
-}));
+export const classes = pgTable(
+  'Class',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 255 }).notNull(),
+    description: text('description'),
+    gymId: uuid('gymId')
+      .notNull()
+      .references(() => gyms.id),
+    instructorId: uuid('instructorId')
+      .notNull()
+      .references(() => users.id),
+    capacity: integer('capacity').notNull(),
+    duration: integer('duration').notNull(),
+    difficulty: varchar('difficulty', { length: 50 }).notNull(),
+    date: timestamp('date').notNull(),
+    startTime: varchar('startTime', { length: 10 }).notNull(),
+    endTime: varchar('endTime', { length: 10 }).notNull(),
+    status: classStatusEnum('status').default('SCHEDULED').notNull(),
+    isActive: boolean('isActive').default(true).notNull(),
+    isDeleted: boolean('isDeleted').default(false).notNull(),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => ({
+    gymIdIdx: index('Class_gymId_idx').on(table.gymId),
+    instructorIdIdx: index('Class_instructorId_idx').on(table.instructorId),
+    dateIdx: index('Class_date_idx').on(table.date),
+    statusIdx: index('Class_status_idx').on(table.status),
+    isDeletedIdx: index('Class_isDeleted_idx').on(table.isDeleted),
+  }),
+);
 
-export const classEnrollments = pgTable('ClassEnrollment', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  classId: uuid('classId').notNull().references(() => classes.id),
-  userId: uuid('userId').notNull().references(() => users.id),
-  status: enrollmentStatusEnum('status').default('ENROLLED').notNull(),
-  enrollmentDate: timestamp('enrollmentDate').defaultNow().notNull(),
-  isActive: boolean('isActive').default(true).notNull(),
-  isDeleted: boolean('isDeleted').default(false).notNull(),
-  createdAt: timestamp('createdAt').defaultNow().notNull(),
-  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (table) => ({
-  classUserUnique: uniqueIndex('ClassEnrollment_classId_userId_key').on(table.classId, table.userId),
-  classIdIdx: index('ClassEnrollment_classId_idx').on(table.classId),
-  userIdIdx: index('ClassEnrollment_userId_idx').on(table.userId),
-  statusIdx: index('ClassEnrollment_status_idx').on(table.status),
-  isDeletedIdx: index('ClassEnrollment_isDeleted_idx').on(table.isDeleted),
-}));
+export const classEnrollments = pgTable(
+  'ClassEnrollment',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    classId: uuid('classId')
+      .notNull()
+      .references(() => classes.id),
+    userId: uuid('userId')
+      .notNull()
+      .references(() => users.id),
+    status: enrollmentStatusEnum('status').default('ENROLLED').notNull(),
+    enrollmentDate: timestamp('enrollmentDate').defaultNow().notNull(),
+    isActive: boolean('isActive').default(true).notNull(),
+    isDeleted: boolean('isDeleted').default(false).notNull(),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => ({
+    classUserUnique: uniqueIndex('ClassEnrollment_classId_userId_key').on(
+      table.classId,
+      table.userId,
+    ),
+    classIdIdx: index('ClassEnrollment_classId_idx').on(table.classId),
+    userIdIdx: index('ClassEnrollment_userId_idx').on(table.userId),
+    statusIdx: index('ClassEnrollment_status_idx').on(table.status),
+    isDeletedIdx: index('ClassEnrollment_isDeleted_idx').on(table.isDeleted),
+  }),
+);
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
@@ -145,13 +219,16 @@ export const classesRelations = relations(classes, ({ one, many }) => ({
   classEnrollments: many(classEnrollments),
 }));
 
-export const classEnrollmentsRelations = relations(classEnrollments, ({ one }) => ({
-  class: one(classes, {
-    fields: [classEnrollments.classId],
-    references: [classes.id],
+export const classEnrollmentsRelations = relations(
+  classEnrollments,
+  ({ one }) => ({
+    class: one(classes, {
+      fields: [classEnrollments.classId],
+      references: [classes.id],
+    }),
+    user: one(users, {
+      fields: [classEnrollments.userId],
+      references: [users.id],
+    }),
   }),
-  user: one(users, {
-    fields: [classEnrollments.userId],
-    references: [users.id],
-  }),
-}));
+);

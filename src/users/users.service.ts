@@ -7,10 +7,9 @@ import * as sc from '@/drizzle/schema';
 
 @Injectable()
 export class UsersService {
-
   constructor(
     @Inject(DrizzleAsyncProvider)
-    private readonly drizzle: NodePgDatabase<typeof sc>
+    private readonly drizzle: NodePgDatabase<typeof sc>,
   ) {}
 
   create(createUserDto: CreateUserDto) {

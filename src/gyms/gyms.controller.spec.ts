@@ -3,7 +3,10 @@ import { GymsController } from './gyms.controller';
 import { GymsService } from './gyms.service';
 import { CreateGymDto } from './dto/create-gym.dto';
 import { UpdateGymDto } from './dto/update-gym.dto';
-import { NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import {
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 
 describe('GymsController', () => {
   let controller: GymsController;
@@ -86,9 +89,13 @@ describe('GymsController', () => {
         email: 'info@crossfitcentro.com',
       };
 
-      mockGymsService.create.mockRejectedValue(new InternalServerErrorException('Failed to create gym'));
+      mockGymsService.create.mockRejectedValue(
+        new InternalServerErrorException('Failed to create gym'),
+      );
 
-      await expect(controller.create(createGymDto)).rejects.toThrow(InternalServerErrorException);
+      await expect(controller.create(createGymDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -167,10 +174,16 @@ describe('GymsController', () => {
     it('should throw NotFoundException when gym not found', async () => {
       const gymId = 'non-existent-id';
 
-      mockGymsService.findOne.mockRejectedValue(new NotFoundException(`Gym with id ${gymId} not found`));
+      mockGymsService.findOne.mockRejectedValue(
+        new NotFoundException(`Gym with id ${gymId} not found`),
+      );
 
-      await expect(controller.findOne(gymId)).rejects.toThrow(NotFoundException);
-      await expect(controller.findOne(gymId)).rejects.toThrow(`Gym with id ${gymId} not found`);
+      await expect(controller.findOne(gymId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(controller.findOne(gymId)).rejects.toThrow(
+        `Gym with id ${gymId} not found`,
+      );
     });
   });
 
@@ -196,9 +209,13 @@ describe('GymsController', () => {
       const gymId = 'non-existent-id';
       const updateGymDto: UpdateGymDto = { name: 'Updated Name' };
 
-      mockGymsService.update.mockRejectedValue(new NotFoundException(`Gym with id ${gymId} not found`));
+      mockGymsService.update.mockRejectedValue(
+        new NotFoundException(`Gym with id ${gymId} not found`),
+      );
 
-      await expect(controller.update(gymId, updateGymDto)).rejects.toThrow(NotFoundException);
+      await expect(controller.update(gymId, updateGymDto)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should update only provided fields', async () => {
@@ -234,7 +251,9 @@ describe('GymsController', () => {
     it('should throw NotFoundException when gym not found during remove', async () => {
       const gymId = 'non-existent-id';
 
-      mockGymsService.remove.mockRejectedValue(new NotFoundException(`Gym with id ${gymId} not found`));
+      mockGymsService.remove.mockRejectedValue(
+        new NotFoundException(`Gym with id ${gymId} not found`),
+      );
 
       await expect(controller.remove(gymId)).rejects.toThrow(NotFoundException);
     });

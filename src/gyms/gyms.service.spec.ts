@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GymsService } from './gyms.service';
 import { DrizzleAsyncProvider } from '@/drizzle/drizzle.provider';
-import { NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import {
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 
 describe('GymsService', () => {
   let service: GymsService;
@@ -95,15 +98,26 @@ describe('GymsService', () => {
 
       mockDrizzle.returning.mockRejectedValue(new Error('Database error'));
 
-      await expect(service.create(createGymDto)).rejects.toThrow(InternalServerErrorException);
-      await expect(service.create(createGymDto)).rejects.toThrow('Failed to create gym');
+      await expect(service.create(createGymDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.create(createGymDto)).rejects.toThrow(
+        'Failed to create gym',
+      );
     });
   });
 
   describe('findAll', () => {
     it('should return paginated gyms', async () => {
       const paginationDto = { page: 1, limit: 10 };
-      const gyms = [mockGym, { ...mockGym, id: '3fa85f64-5717-4562-b3fc-2c963f66afb7', name: 'CrossFit Norte' }];
+      const gyms = [
+        mockGym,
+        {
+          ...mockGym,
+          id: '3fa85f64-5717-4562-b3fc-2c963f66afb7',
+          name: 'CrossFit Norte',
+        },
+      ];
 
       mockDrizzle.$count.mockResolvedValue(25);
       mockDrizzle.query.gyms.findMany.mockResolvedValue(gyms);
@@ -169,7 +183,9 @@ describe('GymsService', () => {
       mockDrizzle.query.gyms.findFirst.mockResolvedValue(null);
 
       await expect(service.findOne(gymId)).rejects.toThrow(NotFoundException);
-      await expect(service.findOne(gymId)).rejects.toThrow(`Gym with id ${gymId} not found`);
+      await expect(service.findOne(gymId)).rejects.toThrow(
+        `Gym with id ${gymId} not found`,
+      );
     });
   });
 
@@ -196,8 +212,12 @@ describe('GymsService', () => {
 
       mockDrizzle.returning.mockResolvedValue([]);
 
-      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(NotFoundException);
-      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(`Gym with id ${gymId} not found`);
+      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(
+        `Gym with id ${gymId} not found`,
+      );
     });
 
     it('should throw InternalServerErrorException on database error during update', async () => {
@@ -206,8 +226,12 @@ describe('GymsService', () => {
 
       mockDrizzle.returning.mockRejectedValue(new Error('Database error'));
 
-      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(InternalServerErrorException);
-      await expect(service.update(gymId, updateGymDto)).rejects.toThrow('Failed to update gym');
+      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.update(gymId, updateGymDto)).rejects.toThrow(
+        'Failed to update gym',
+      );
     });
   });
 
@@ -222,7 +246,10 @@ describe('GymsService', () => {
 
       expect(result).toEqual(deletedGym);
       expect(mockDrizzle.update).toHaveBeenCalled();
-      expect(mockDrizzle.set).toHaveBeenCalledWith({ isActive: false, isDeleted: true });
+      expect(mockDrizzle.set).toHaveBeenCalledWith({
+        isActive: false,
+        isDeleted: true,
+      });
       expect(mockDrizzle.where).toHaveBeenCalled();
       expect(mockDrizzle.returning).toHaveBeenCalled();
     });
@@ -233,7 +260,9 @@ describe('GymsService', () => {
       mockDrizzle.returning.mockResolvedValue([]);
 
       await expect(service.remove(gymId)).rejects.toThrow(NotFoundException);
-      await expect(service.remove(gymId)).rejects.toThrow(`Gym with id ${gymId} not found`);
+      await expect(service.remove(gymId)).rejects.toThrow(
+        `Gym with id ${gymId} not found`,
+      );
     });
 
     it('should throw InternalServerErrorException on database error during remove', async () => {
@@ -241,8 +270,12 @@ describe('GymsService', () => {
 
       mockDrizzle.returning.mockRejectedValue(new Error('Database error'));
 
-      await expect(service.remove(gymId)).rejects.toThrow(InternalServerErrorException);
-      await expect(service.remove(gymId)).rejects.toThrow('Failed to remove gym');
+      await expect(service.remove(gymId)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.remove(gymId)).rejects.toThrow(
+        'Failed to remove gym',
+      );
     });
   });
 });
