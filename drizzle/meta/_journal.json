@@ -8,6 +8,13 @@
       "when": 1761509369172,
       "tag": "0000_last_senator_kelly",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1761673194604,
+      "tag": "0001_deep_leader",
+      "breakpoints": true
     }
   ]
 }

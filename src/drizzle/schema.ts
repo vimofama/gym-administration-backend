@@ -133,7 +133,7 @@ export const classes = pgTable(
       .references(() => gyms.id),
     instructorId: uuid('instructorId')
       .notNull()
-      .references(() => users.id),
+      .references(() => userGyms.id),
     capacity: integer('capacity').notNull(),
     duration: integer('duration').notNull(),
     difficulty: varchar('difficulty', { length: 50 }).notNull(),
@@ -162,9 +162,9 @@ export const classEnrollments = pgTable(
     classId: uuid('classId')
       .notNull()
       .references(() => classes.id),
-    userId: uuid('userId')
+    userGymId: uuid('userGymId')
       .notNull()
-      .references(() => users.id),
+      .references(() => userGyms.id),
     status: enrollmentStatusEnum('status').default('ENROLLED').notNull(),
     enrollmentDate: timestamp('enrollmentDate').defaultNow().notNull(),
     isActive: boolean('isActive').default(true).notNull(),
@@ -173,12 +173,12 @@ export const classEnrollments = pgTable(
     updatedAt: timestamp('updatedAt').defaultNow().notNull(),
   },
   (table) => ({
-    classUserUnique: uniqueIndex('ClassEnrollment_classId_userId_key').on(
+    classUserUnique: uniqueIndex('ClassEnrollment_classId_userGymId_key').on(
       table.classId,
-      table.userId,
+      table.userGymId,
     ),
     classIdIdx: index('ClassEnrollment_classId_idx').on(table.classId),
-    userIdIdx: index('ClassEnrollment_userId_idx').on(table.userId),
+    userGymIdIdx: index('ClassEnrollment_userGymId_idx').on(table.userGymId),
     statusIdx: index('ClassEnrollment_status_idx').on(table.status),
     isDeletedIdx: index('ClassEnrollment_isDeleted_idx').on(table.isDeleted),
   }),
@@ -187,8 +187,6 @@ export const classEnrollments = pgTable(
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   userGyms: many(userGyms),
-  classEnrollments: many(classEnrollments),
-  instructorClasses: many(classes),
 }));
 
 export const gymsRelations = relations(gyms, ({ many }) => ({
@@ -196,7 +194,7 @@ export const gymsRelations = relations(gyms, ({ many }) => ({
   classes: many(classes),
 }));
 
-export const userGymsRelations = relations(userGyms, ({ one }) => ({
+export const userGymsRelations = relations(userGyms, ({ one, many }) => ({
   user: one(users, {
     fields: [userGyms.userId],
     references: [users.id],
@@ -205,6 +203,8 @@ export const userGymsRelations = relations(userGyms, ({ one }) => ({
     fields: [userGyms.gymId],
     references: [gyms.id],
   }),
+  instructorClasses: many(classes),
+  classEnrollments: many(classEnrollments),
 }));
 
 export const classesRelations = relations(classes, ({ one, many }) => ({
@@ -212,9 +212,9 @@ export const classesRelations = relations(classes, ({ one, many }) => ({
     fields: [classes.gymId],
     references: [gyms.id],
   }),
-  instructor: one(users, {
+  instructor: one(userGyms, {
     fields: [classes.instructorId],
-    references: [users.id],
+    references: [userGyms.id],
   }),
   classEnrollments: many(classEnrollments),
 }));
@@ -226,9 +226,9 @@ export const classEnrollmentsRelations = relations(
       fields: [classEnrollments.classId],
       references: [classes.id],
     }),
-    user: one(users, {
-      fields: [classEnrollments.userId],
-      references: [users.id],
+    userGym: one(userGyms, {
+      fields: [classEnrollments.userGymId],
+      references: [userGyms.id],
     }),
   }),
 );

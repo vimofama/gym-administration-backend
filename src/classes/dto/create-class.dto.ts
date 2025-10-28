@@ -7,8 +7,10 @@ import {
   IsOptional,
   Min,
   Matches,
+  IsDate,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export class CreateClassDto {
   @ApiProperty({ description: 'Nombre de la clase', example: 'WOD Morning' })
@@ -58,13 +60,13 @@ export class CreateClassDto {
   difficulty: string;
 
   @ApiProperty({
-    description: 'Fecha y hora de la clase (ISO 8601)',
-    example: '2025-10-26T10:00:00Z',
-    type: String,
-    format: 'date-time',
+    description: 'Fecha de la clase',
+    example: '2025-10-26T00:00:00.000Z',
+    type: Date,
   })
-  @IsDateString()
-  date: string;
+  @Type(() => Date)
+  @IsDate()
+  date: Date;
 
   @ApiProperty({
     description: 'Hora de inicio en formato HH:mm',
