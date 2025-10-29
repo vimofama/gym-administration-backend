@@ -1,11 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsUUID,
-  IsOptional,
-  IsString,
-  IsEnum,
-  IsDateString,
-} from 'class-validator';
+import { IsUUID, IsOptional, IsString, IsEnum, IsDate } from 'class-validator';
 
 export class CreateUserGymDto {
   @ApiProperty({
@@ -42,22 +36,22 @@ export class CreateUserGymDto {
   membershipStatus?: 'ACTIVE' | 'PENDING' | 'PAUSED' | 'CANCELLED' | 'EXPIRED';
 
   @ApiPropertyOptional({
-    description: 'Fecha de inicio de la membresía (ISO 8601)',
+    description: 'Fecha de inicio de la membresía',
     example: '2025-10-01',
     type: String,
     format: 'date',
   })
   @IsOptional()
-  @IsDateString()
-  startDate?: string;
+  @IsDate()
+  startDate?: Date;
 
   @ApiPropertyOptional({
-    description: 'Fecha de fin de la membresía (ISO 8601)',
+    description: 'Fecha de fin de la membresía',
     example: '2026-10-01',
     type: String,
     format: 'date',
   })
   @IsOptional()
-  @IsDateString()
-  endDate?: string;
+  @IsDate()
+  endDate?: Date;
 }
