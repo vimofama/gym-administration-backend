@@ -81,7 +81,9 @@ describe('UserGymsController', () => {
       };
 
       mockUserGymsService.create.mockRejectedValue(
-        new BadRequestException('User with id non-existent-user-id does not exist'),
+        new BadRequestException(
+          'User with id non-existent-user-id does not exist',
+        ),
       );
 
       await expect(controller.create(createUserGymDto)).rejects.toThrow(
@@ -98,7 +100,9 @@ describe('UserGymsController', () => {
       };
 
       mockUserGymsService.create.mockRejectedValue(
-        new BadRequestException('Gym with id non-existent-gym-id does not exist'),
+        new BadRequestException(
+          'Gym with id non-existent-gym-id does not exist',
+        ),
       );
 
       await expect(controller.create(createUserGymDto)).rejects.toThrow(
@@ -276,7 +280,11 @@ describe('UserGymsController', () => {
   describe('remove', () => {
     it('should soft delete a user-gym relationship', async () => {
       const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
-      const deletedUserGym = { ...mockUserGym, isActive: false, isDeleted: true };
+      const deletedUserGym = {
+        ...mockUserGym,
+        isActive: false,
+        isDeleted: true,
+      };
 
       mockUserGymsService.remove.mockResolvedValue(deletedUserGym);
 

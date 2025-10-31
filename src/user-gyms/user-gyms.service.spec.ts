@@ -255,12 +255,12 @@ describe('UserGymsService', () => {
 
       mockDrizzle.returning.mockResolvedValue([]);
 
-      await expect(
-        service.update(userGymId, updateUserGymDto),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        service.update(userGymId, updateUserGymDto),
-      ).rejects.toThrow(`UserGym with id ${userGymId} not found`);
+      await expect(service.update(userGymId, updateUserGymDto)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.update(userGymId, updateUserGymDto)).rejects.toThrow(
+        `UserGym with id ${userGymId} not found`,
+      );
     });
 
     it('should throw InternalServerErrorException on database error during update', async () => {
@@ -268,12 +268,12 @@ describe('UserGymsService', () => {
 
       mockDrizzle.returning.mockRejectedValue(new Error('Database error'));
 
-      await expect(
-        service.update(userGymId, updateUserGymDto),
-      ).rejects.toThrow(InternalServerErrorException);
-      await expect(
-        service.update(userGymId, updateUserGymDto),
-      ).rejects.toThrow('Failed to update UserGym');
+      await expect(service.update(userGymId, updateUserGymDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.update(userGymId, updateUserGymDto)).rejects.toThrow(
+        'Failed to update UserGym',
+      );
     });
   });
 

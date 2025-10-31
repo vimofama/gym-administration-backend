@@ -63,11 +63,11 @@ export class UserGymsController {
       ],
     },
   })
-  @ApiBadRequestResponse({ 
-    description: 'Usuario o gimnasio no existe, o datos inválidos' 
+  @ApiBadRequestResponse({
+    description: 'Usuario o gimnasio no existe, o datos inválidos',
   })
-  @ApiInternalServerErrorResponse({ 
-    description: 'Error al crear la relación usuario-gimnasio' 
+  @ApiInternalServerErrorResponse({
+    description: 'Error al crear la relación usuario-gimnasio',
   })
   create(@Body() createUserGymDto: CreateUserGymDto) {
     return this.userGymsService.create(createUserGymDto);
@@ -92,48 +92,48 @@ export class UserGymsController {
           items: {
             type: 'object',
             properties: {
-              id: { 
-                type: 'string', 
+              id: {
+                type: 'string',
                 format: 'uuid',
-                example: '5fa85f64-5717-4562-b3fc-2c963f66afa8' 
+                example: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
               },
-              userId: { 
-                type: 'string', 
+              userId: {
+                type: 'string',
                 format: 'uuid',
-                example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' 
+                example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
               },
-              gymId: { 
-                type: 'string', 
+              gymId: {
+                type: 'string',
                 format: 'uuid',
-                example: '4fa85f64-5717-4562-b3fc-2c963f66afa7' 
+                example: '4fa85f64-5717-4562-b3fc-2c963f66afa7',
               },
               membershipType: { type: 'string', example: 'monthly' },
-              membershipStatus: { 
-                type: 'string', 
+              membershipStatus: {
+                type: 'string',
                 enum: ['ACTIVE', 'PENDING', 'PAUSED', 'CANCELLED', 'EXPIRED'],
-                example: 'ACTIVE' 
+                example: 'ACTIVE',
               },
-              startDate: { 
-                type: 'string', 
+              startDate: {
+                type: 'string',
                 format: 'date-time',
-                example: '2025-10-26T15:00:00.000Z' 
+                example: '2025-10-26T15:00:00.000Z',
               },
-              endDate: { 
-                type: 'string', 
+              endDate: {
+                type: 'string',
                 format: 'date-time',
-                example: '2026-10-26T15:00:00.000Z' 
+                example: '2026-10-26T15:00:00.000Z',
               },
               isActive: { type: 'boolean', example: true },
               isDeleted: { type: 'boolean', example: false },
-              createdAt: { 
-                type: 'string', 
+              createdAt: {
+                type: 'string',
                 format: 'date-time',
-                example: '2025-10-26T15:00:00.000Z' 
+                example: '2025-10-26T15:00:00.000Z',
               },
-              updatedAt: { 
-                type: 'string', 
+              updatedAt: {
+                type: 'string',
                 format: 'date-time',
-                example: '2025-10-26T15:00:00.000Z' 
+                example: '2025-10-26T15:00:00.000Z',
               },
             },
           },
@@ -156,53 +156,55 @@ export class UserGymsController {
     description: 'Relación usuario-gimnasio encontrada',
     schema: {
       properties: {
-        id: { 
-          type: 'string', 
+        id: {
+          type: 'string',
           format: 'uuid',
-          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8' 
+          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
         },
-        userId: { 
-          type: 'string', 
+        userId: {
+          type: 'string',
           format: 'uuid',
-          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' 
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         },
-        gymId: { 
-          type: 'string', 
+        gymId: {
+          type: 'string',
           format: 'uuid',
-          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7' 
+          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7',
         },
         membershipType: { type: 'string', example: 'monthly' },
-        membershipStatus: { 
-          type: 'string', 
+        membershipStatus: {
+          type: 'string',
           enum: ['ACTIVE', 'PENDING', 'PAUSED', 'CANCELLED', 'EXPIRED'],
-          example: 'ACTIVE' 
+          example: 'ACTIVE',
         },
-        startDate: { 
-          type: 'string', 
+        startDate: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
-        endDate: { 
-          type: 'string', 
+        endDate: {
+          type: 'string',
           format: 'date-time',
-          example: '2026-10-26T15:00:00.000Z' 
+          example: '2026-10-26T15:00:00.000Z',
         },
         isActive: { type: 'boolean', example: true },
         isDeleted: { type: 'boolean', example: false },
-        createdAt: { 
-          type: 'string', 
+        createdAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
-        updatedAt: { 
-          type: 'string', 
+        updatedAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
       },
     },
   })
-  @ApiNotFoundResponse({ description: 'Relación usuario-gimnasio no encontrada' })
+  @ApiNotFoundResponse({
+    description: 'Relación usuario-gimnasio no encontrada',
+  })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.userGymsService.findOne(id);
   }
@@ -219,56 +221,58 @@ export class UserGymsController {
     description: 'Relación usuario-gimnasio actualizada exitosamente',
     schema: {
       properties: {
-        id: { 
-          type: 'string', 
+        id: {
+          type: 'string',
           format: 'uuid',
-          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8' 
+          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
         },
-        userId: { 
-          type: 'string', 
+        userId: {
+          type: 'string',
           format: 'uuid',
-          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' 
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         },
-        gymId: { 
-          type: 'string', 
+        gymId: {
+          type: 'string',
           format: 'uuid',
-          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7' 
+          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7',
         },
         membershipType: { type: 'string', example: 'annual' },
-        membershipStatus: { 
-          type: 'string', 
+        membershipStatus: {
+          type: 'string',
           enum: ['ACTIVE', 'PENDING', 'PAUSED', 'CANCELLED', 'EXPIRED'],
-          example: 'ACTIVE' 
+          example: 'ACTIVE',
         },
-        startDate: { 
-          type: 'string', 
+        startDate: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
-        endDate: { 
-          type: 'string', 
+        endDate: {
+          type: 'string',
           format: 'date-time',
-          example: '2026-10-26T15:00:00.000Z' 
+          example: '2026-10-26T15:00:00.000Z',
         },
         isActive: { type: 'boolean', example: true },
         isDeleted: { type: 'boolean', example: false },
-        createdAt: { 
-          type: 'string', 
+        createdAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
-        updatedAt: { 
-          type: 'string', 
+        updatedAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
       },
     },
   })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
-  @ApiNotFoundResponse({ description: 'Relación usuario-gimnasio no encontrada' })
-  @ApiInternalServerErrorResponse({ 
-    description: 'Error al actualizar la relación usuario-gimnasio' 
+  @ApiNotFoundResponse({
+    description: 'Relación usuario-gimnasio no encontrada',
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error al actualizar la relación usuario-gimnasio',
   })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -278,55 +282,60 @@ export class UserGymsController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Eliminar (soft delete) una relación usuario-gimnasio' })
+  @ApiOperation({
+    summary: 'Eliminar (soft delete) una relación usuario-gimnasio',
+  })
   @ApiParam({
     name: 'id',
     description: 'UUID de la relación usuario-gimnasio a eliminar',
     example: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
   })
   @ApiOkResponse({
-    description: 'Relación usuario-gimnasio eliminada (soft delete) exitosamente',
+    description:
+      'Relación usuario-gimnasio eliminada (soft delete) exitosamente',
     schema: {
       properties: {
-        id: { 
-          type: 'string', 
+        id: {
+          type: 'string',
           format: 'uuid',
-          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8' 
+          example: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
         },
-        userId: { 
-          type: 'string', 
+        userId: {
+          type: 'string',
           format: 'uuid',
-          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6' 
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         },
-        gymId: { 
-          type: 'string', 
+        gymId: {
+          type: 'string',
           format: 'uuid',
-          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7' 
+          example: '4fa85f64-5717-4562-b3fc-2c963f66afa7',
         },
         membershipType: { type: 'string', example: 'monthly' },
-        membershipStatus: { 
-          type: 'string', 
+        membershipStatus: {
+          type: 'string',
           enum: ['ACTIVE', 'PENDING', 'PAUSED', 'CANCELLED', 'EXPIRED'],
-          example: 'CANCELLED' 
+          example: 'CANCELLED',
         },
         isActive: { type: 'boolean', example: false },
         isDeleted: { type: 'boolean', example: true },
-        createdAt: { 
-          type: 'string', 
+        createdAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
-        updatedAt: { 
-          type: 'string', 
+        updatedAt: {
+          type: 'string',
           format: 'date-time',
-          example: '2025-10-26T15:00:00.000Z' 
+          example: '2025-10-26T15:00:00.000Z',
         },
       },
     },
   })
-  @ApiNotFoundResponse({ description: 'Relación usuario-gimnasio no encontrada' })
-  @ApiInternalServerErrorResponse({ 
-    description: 'Error al eliminar la relación usuario-gimnasio' 
+  @ApiNotFoundResponse({
+    description: 'Relación usuario-gimnasio no encontrada',
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error al eliminar la relación usuario-gimnasio',
   })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.userGymsService.remove(id);

@@ -23,7 +23,7 @@ export class UserGymsService {
   constructor(
     @Inject(DrizzleProvider)
     private readonly drizzle: NodePgDatabase<typeof sc>,
-  ) { }
+  ) {}
 
   async create(createUserGymDto: CreateUserGymDto): Promise<UserGymEntity> {
     try {
@@ -58,7 +58,10 @@ export class UserGymsService {
     }
   }
 
-  async findAll(paginationDto: PaginationDto): Promise<{ meta: { total: number, page: number, lastPage: number }, data: UserGymEntity[] }> {
+  async findAll(paginationDto: PaginationDto): Promise<{
+    meta: { total: number; page: number; lastPage: number };
+    data: UserGymEntity[];
+  }> {
     const { page = 1, limit = 10 } = paginationDto;
     const totalPages = await this.drizzle.$count(sc.userGyms);
     const offset = (page - 1) * limit;
@@ -73,8 +76,8 @@ export class UserGymsService {
         where: eq(sc.userGyms.isActive, true),
         limit,
         offset,
-      })
-    }
+      }),
+    };
   }
 
   async findOne(id: string): Promise<UserGymEntity> {
@@ -87,10 +90,16 @@ export class UserGymsService {
     return userGym;
   }
 
-  async update(id: string, updateUserGymDto: UpdateUserGymDto): Promise<UserGymEntity> {
+  async update(
+    id: string,
+    updateUserGymDto: UpdateUserGymDto,
+  ): Promise<UserGymEntity> {
     try {
-      const [updateUserGym] = await this.drizzle.update(sc.userGyms).set(updateUserGymDto)
-        .where(eq(sc.userGyms.id, id)).returning();
+      const [updateUserGym] = await this.drizzle
+        .update(sc.userGyms)
+        .set(updateUserGymDto)
+        .where(eq(sc.userGyms.id, id))
+        .returning();
       if (!updateUserGym) {
         throw new NotFoundException(`UserGym with id ${id} not found`);
       }
@@ -104,9 +113,11 @@ export class UserGymsService {
 
   async remove(id: string): Promise<UserGymEntity> {
     try {
-      const [deletedUserGym] = await this.drizzle.update(userGyms)
+      const [deletedUserGym] = await this.drizzle
+        .update(userGyms)
         .set({ isActive: false, isDeleted: true })
-        .where(eq(sc.userGyms.id, id)).returning();
+        .where(eq(sc.userGyms.id, id))
+        .returning();
       if (!deletedUserGym) {
         throw new NotFoundException(`UserGym with id ${id} not found`);
       }
