@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsOptional, IsEnum, IsDateString } from 'class-validator';
+import { IsUUID, IsOptional, IsEnum, IsDate } from 'class-validator';
 
 export class CreateClassEnrollmentDto {
   @ApiProperty({
@@ -16,7 +16,7 @@ export class CreateClassEnrollmentDto {
     format: 'uuid',
   })
   @IsUUID()
-  userId: string;
+  userGymId: string;
 
   @ApiPropertyOptional({
     description: 'Estado de la matrícula',
@@ -30,10 +30,10 @@ export class CreateClassEnrollmentDto {
   @ApiPropertyOptional({
     description: 'Fecha de la matrícula (ISO 8601)',
     example: '2025-10-26T11:00:00Z',
-    type: String,
+    type: Date,
     format: 'date-time',
   })
   @IsOptional()
-  @IsDateString()
-  enrollmentDate?: string;
+  @IsDate()
+  enrollmentDate?: Date;
 }
