@@ -223,19 +223,14 @@ describe('GymsService', () => {
 
     it('should allow SUPER_ADMIN to view any gym', async () => {
       const differentGymId = 'different-gym-id';
-      jest
-        .spyOn(checkGymOwnershipUtil, 'getUserGym')
-        .mockResolvedValue(mockUserGym);
       const differentGym = { ...mockGym, id: differentGymId };
       mockDrizzle.query.gyms.findFirst.mockResolvedValue(differentGym);
 
       const result = await service.findOne(differentGymId, mockSuperAdmin);
 
       expect(result).toEqual(differentGym);
-      expect(checkGymOwnershipUtil.getUserGym).toHaveBeenCalledWith(
-        mockDrizzle,
-        mockSuperAdmin.id,
-      );
+      // SUPER_ADMIN no necesita getUserGym, puede acceder a cualquier gimnasio
+      expect(checkGymOwnershipUtil.getUserGym).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException if user does not have active gym', async () => {
