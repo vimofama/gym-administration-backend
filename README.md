@@ -6,9 +6,11 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 
 ## 🎉 Novedades recientes
 
+- ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en módulo de usuarios
+- ✅ **Modelo multi-tenant** con control de acceso por gimnasio
 - ✅ **Módulo de autenticación completo** con JWT y bcrypt
 - ✅ **Módulo de inscripciones a clases** (ClassEnrollments) implementado
-- ✅ **203 tests unitarios** con cobertura completa de todos los módulos
+- ✅ **228 tests unitarios** con cobertura completa de todos los módulos
 - ✅ **Documentación actualizada** con ejemplos de uso de autenticación
 - ✅ **Guards y decoradores** para protección de rutas
 - ✅ **Migración completa de Prisma a Drizzle ORM**
@@ -69,12 +71,17 @@ pnpm run drizzle:migrate
 
 ### 👥 Gestión de Usuarios (Users)
 - CRUD completo con validación de DTOs
+- **Validaciones de propiedad de gimnasio (Gym Ownership)**
+  - SUPER_ADMIN: Acceso total sin restricciones
+  - ADMIN/COACH: Solo pueden gestionar usuarios de su gimnasio
+  - Validación de membresía activa en todas las operaciones
 - Hash automático de contraseñas con bcrypt (10 rounds)
 - Validación de email único
+- Restricciones de roles (solo SUPER_ADMIN puede crear otros ADMIN o SUPER_ADMIN)
 - Búsqueda por email
 - Paginación en listados
 - Soft delete (isActive, isDeleted)
-- 42 tests unitarios
+- 49 tests unitarios (34 service + 15 controller)
 
 ### 🏢 Gestión de Gimnasios (Gyms)
 - CRUD completo para centros deportivos
@@ -324,8 +331,8 @@ pnpm run test:cov
 
 ### Cobertura de tests actual
 
-✅ **UsersService** (24 tests): create, findAll, findOne, findByEmail, update, remove
-✅ **UsersController** (18 tests): Todos los endpoints con casos de éxito y error
+✅ **UsersService** (34 tests): create, findAll, findOne, findByEmail, update, remove con validaciones de gym ownership
+✅ **UsersController** (15 tests): Todos los endpoints con casos de éxito y error
 ✅ **GymsService** (19 tests): CRUD completo con paginación
 ✅ **GymsController** (18 tests): Todos los endpoints validados
 ✅ **ClassesService** (19 tests): CRUD con validaciones de gimnasio e instructor
@@ -337,7 +344,7 @@ pnpm run test:cov
 ✅ **AuthService** (6 tests): Login, validación de credenciales, refresh token
 ✅ **AuthController** (10 tests): Endpoints de autenticación con guards JWT
 
-**Total: ~203 tests unitarios** con mocks de base de datos usando Jest.
+**Total: ~228 tests unitarios** con mocks de base de datos usando Jest.
 
 ## Arquitectura del proyecto
 
@@ -362,12 +369,14 @@ src/
 │   ├── class-enrollments.service.ts
 │   └── *.spec.ts     # Tests unitarios (33 tests)
 ├── common/           # Utilidades compartidas (PaginationDto)
+│   └── utils/        # Funciones de utilidad
+│       └── check-gym-ownership.util.ts  # Validación de membresía activa
 ├── drizzle/          # Configuración de Drizzle ORM
 │   ├── schema.ts     # Definición del esquema completo
 │   ├── drizzle.module.ts
 │   └── drizzle.provider.ts
 ├── gyms/             # Gestión de gimnasios (37 tests)
-├── users/            # Gestión de usuarios con bcrypt (42 tests)
+├── users/            # Gestión de usuarios con bcrypt y gym ownership (49 tests)
 ├── user-gyms/        # Relaciones usuario-gimnasio (38 tests)
 └── main.ts           # Punto de entrada de la aplicación
 
@@ -447,6 +456,12 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 - ✅ **Autenticación JWT implementada** en el módulo Auth
 - ✅ **Login con validación de credenciales** (bcrypt.compare)
 - ✅ **Tokens JWT** con expiresIn configurado
+- ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en todos los módulos
+  - Utilidad `getUserGym()` para validar membresía activa
+  - SUPER_ADMIN tiene acceso total sin restricciones
+  - ADMIN/COACH restringidos a operaciones en su gimnasio
+  - Validación automática en servicios (create, findAll, findOne, update, remove)
+- ✅ **Control de roles jerárquico** (MEMBER:0, COACH:1, ADMIN:2, SUPER_ADMIN:3)
 - ⚠️ **Pendiente:** Implementar guards completos para autorización por roles
 - ⚠️ **Pendiente:** Implementar refresh tokens persistentes
 
@@ -480,16 +495,16 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 
 ## Próximos pasos sugeridos
 
-1. 🔐 **Implementar módulo de autenticación completo:**
-   - JWT tokens
-   - Login/logout endpoints
-   - Guards para proteger rutas
-   - Decoradores personalizados para roles
+1. 🔐 **Implementar guards de ownership en controllers:**
+   - Revisar `GYM-OWNERSHIP-STRATEGY.md` para estrategia completa
+   - Crear guards reutilizables para validación en controllers
+   - Aplicar decoradores de ownership en endpoints
 
-2. 📝 **Documentación API con Swagger:**
-   - Ya está instalado `@nestjs/swagger`
-   - Agregar decoradores `@Api*()` en controllers
-   - Configurar Swagger en `main.ts`
+2. 🔄 **Implementar refresh tokens:**
+   - Revisar `REFRESH-TOKEN-IMPLEMENTATION.md` para guía completa
+   - Agregar tabla de refresh tokens a la BD
+   - Implementar rotación automática de tokens
+   - Agregar endpoints de revocación
 
 3. 🔍 **Implementar filtros y búsqueda:**
    - Búsqueda de clases por fecha, gimnasio, instructor
