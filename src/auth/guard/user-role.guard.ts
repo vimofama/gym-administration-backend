@@ -30,8 +30,10 @@ export class UserRoleGuard implements CanActivate {
 
     if (!user) throw new BadRequestException('User not found');
 
-    if (validRoles.includes(user.role)) {
-      return true;
+    for (const role of validRoles) {
+      if (user.role === role) {
+        return true;
+      }
     }
 
     throw new ForbiddenException(

@@ -1,12 +1,16 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AuthService } from './auth.service';
-import { DrizzleProvider } from '@/drizzle/drizzle.provider';
-import { JwtService } from '@nestjs/jwt';
 import {
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import bcrypt from 'bcryptjs';
+
+import { DrizzleProvider } from '@/drizzle/drizzle.provider';
+
+import { AuthService } from './auth.service';
 
 // Mock de bcryptjs
 jest.mock('bcryptjs');
@@ -15,6 +19,7 @@ describe('AuthService', () => {
   let service: AuthService;
   let mockDrizzle: any;
   let mockJwtService: any;
+  let mockConfigService: any;
 
   const mockUser = {
     id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
@@ -46,6 +51,11 @@ describe('AuthService', () => {
       signAsync: jest.fn(),
     };
 
+    // Mock de ConfigService
+    mockConfigService = {
+      get: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -56,6 +66,10 @@ describe('AuthService', () => {
         {
           provide: JwtService,
           useValue: mockJwtService,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
@@ -79,7 +93,9 @@ describe('AuthService', () => {
     it('should login successfully and return access token', async () => {
       mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      mockJwtService.signAsync.mockResolvedValue('mock-jwt-token');
+      mockJwtService.signAsync.mockResolvedValueOnce('mock-access-token');
+      mockJwtService.signAsync.mockResolvedValueOnce('mock-refresh-token');
+      mockConfigService.get.mockReturnValue('test-refresh-secret');
 
       const result = await service.login(loginDto);
 
@@ -88,15 +104,14 @@ describe('AuthService', () => {
         loginDto.password,
         mockUser.password,
       );
-      expect(mockJwtService.signAsync).toHaveBeenCalledWith(
-        {
-          sub: mockUser.id,
-          email: loginDto.email,
-        },
-        { expiresIn: 3600 },
-      );
+      expect(mockJwtService.signAsync).toHaveBeenCalledTimes(2);
+      expect(mockJwtService.signAsync).toHaveBeenCalledWith({
+        sub: mockUser.id,
+        email: loginDto.email,
+      });
       expect(result).toEqual({
-        access_token: 'mock-jwt-token',
+        access_token: 'mock-access-token',
+        refresh_token: 'mock-refresh-token',
       });
     });
 
@@ -141,38 +156,6 @@ describe('AuthService', () => {
       await expect(service.login(loginDto)).rejects.toThrow(
         'Error during login',
       );
-    });
-  });
-
-  describe('checkAuthStatus', () => {
-    it('should return user data with new access token', async () => {
-      const { password, ...userWithoutPassword } = mockUser;
-      mockJwtService.signAsync.mockResolvedValue('new-jwt-token');
-
-      const result = await service.checkAuthStatus(mockUser as any);
-
-      expect(mockJwtService.signAsync).toHaveBeenCalledWith(
-        {
-          sub: mockUser.id,
-          email: mockUser.email,
-        },
-        { expiresIn: 3600 },
-      );
-      expect(result).toEqual({
-        ...userWithoutPassword,
-        access_token: 'new-jwt-token',
-      });
-    });
-
-    it('should not include password in response', async () => {
-      mockJwtService.signAsync.mockResolvedValue('new-jwt-token');
-
-      const result = await service.checkAuthStatus(mockUser as any);
-
-      expect(result).not.toHaveProperty('password');
-      expect(result).toHaveProperty('access_token');
-      expect(result).toHaveProperty('id');
-      expect(result).toHaveProperty('email');
     });
   });
 });

@@ -1,11 +1,12 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { LoginDto } from './dto/login.dto';
 import {
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -139,38 +140,6 @@ describe('AuthController', () => {
       const result = controller.getProfile(mockRequest);
 
       expect(result).not.toHaveProperty('password');
-    });
-  });
-
-  describe('checkAuthStatus', () => {
-    it('should return user data with new access token', async () => {
-      const expectedResult = {
-        ...mockUser,
-        access_token: 'new-jwt-token',
-      };
-
-      mockAuthService.checkAuthStatus.mockResolvedValue(expectedResult);
-
-      const result = await controller.checkAuthStatus(mockUser as any);
-
-      expect(result).toEqual(expectedResult);
-      expect(service.checkAuthStatus).toHaveBeenCalledWith(mockUser);
-      expect(service.checkAuthStatus).toHaveBeenCalledTimes(1);
-    });
-
-    it('should return refreshed token for authenticated user', async () => {
-      const expectedResult = {
-        ...mockUser,
-        access_token: 'refreshed-jwt-token',
-      };
-
-      mockAuthService.checkAuthStatus.mockResolvedValue(expectedResult);
-
-      const result = await controller.checkAuthStatus(mockUser as any);
-
-      expect(result).toHaveProperty('access_token');
-      expect(result.access_token).toBe('refreshed-jwt-token');
-      expect(service.checkAuthStatus).toHaveBeenCalledWith(mockUser);
     });
   });
 
