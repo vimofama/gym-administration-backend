@@ -1,14 +1,50 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { GymsService } from './gyms.service';
-import { DrizzleProvider } from '@/drizzle/drizzle.provider';
 import {
-  NotFoundException,
+  ForbiddenException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
+import { DrizzleProvider } from '@/drizzle/drizzle.provider';
+import * as checkGymOwnershipUtil from '@/common/utils/check-gym-ownership.util';
+
+import { GymsService } from './gyms.service';
 
 describe('GymsService', () => {
   let service: GymsService;
   let mockDrizzle: any;
+
+  const mockUser = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa9',
+    email: 'test@example.com',
+    password: 'hashedpassword',
+    firstName: 'Test',
+    lastName: 'User',
+    role: 'ADMIN' as const,
+    isActive: true,
+    isDeleted: false,
+    createdAt: new Date('2025-10-26T10:00:00Z'),
+    updatedAt: new Date('2025-10-26T10:00:00Z'),
+  };
+
+  const mockSuperAdmin = {
+    ...mockUser,
+    role: 'SUPER_ADMIN' as const,
+  };
+
+  const mockUserGym = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa8',
+    userId: '3fa85f64-5717-4562-b3fc-2c963f66afa9',
+    gymId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    membershipType: 'MONTHLY',
+    membershipStatus: 'ACTIVE' as const,
+    startDate: new Date('2025-01-01T00:00:00Z'),
+    endDate: null,
+    isActive: true,
+    isDeleted: false,
+    createdAt: new Date('2025-10-26T10:00:00Z'),
+    updatedAt: new Date('2025-10-26T10:00:00Z'),
+  };
 
   const mockGym = {
     id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
@@ -168,23 +204,92 @@ describe('GymsService', () => {
   });
 
   describe('findOne', () => {
-    it('should return a gym by id', async () => {
+    it('should return a gym by id for user with active membership', async () => {
       const gymId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      jest
+        .spyOn(checkGymOwnershipUtil, 'getUserGym')
+        .mockResolvedValue(mockUserGym);
       mockDrizzle.query.gyms.findFirst.mockResolvedValue(mockGym);
 
-      const result = await service.findOne(gymId);
+      const result = await service.findOne(gymId, mockUser);
 
       expect(result).toEqual(mockGym);
+      expect(checkGymOwnershipUtil.getUserGym).toHaveBeenCalledWith(
+        mockDrizzle,
+        mockUser.id,
+      );
       expect(mockDrizzle.query.gyms.findFirst).toHaveBeenCalled();
+    });
+
+    it('should allow SUPER_ADMIN to view any gym', async () => {
+      const differentGymId = 'different-gym-id';
+      jest
+        .spyOn(checkGymOwnershipUtil, 'getUserGym')
+        .mockResolvedValue(mockUserGym);
+      const differentGym = { ...mockGym, id: differentGymId };
+      mockDrizzle.query.gyms.findFirst.mockResolvedValue(differentGym);
+
+      const result = await service.findOne(differentGymId, mockSuperAdmin);
+
+      expect(result).toEqual(differentGym);
+      expect(checkGymOwnershipUtil.getUserGym).toHaveBeenCalledWith(
+        mockDrizzle,
+        mockSuperAdmin.id,
+      );
+    });
+
+    it('should throw ForbiddenException if user does not have active gym', async () => {
+      const gymId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      jest.spyOn(checkGymOwnershipUtil, 'getUserGym').mockResolvedValue(null);
+
+      await expect(service.findOne(gymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(service.findOne(gymId, mockUser)).rejects.toThrow(
+        'User does not have an active gym membership',
+      );
+    });
+
+    it('should throw ForbiddenException if non-SUPER_ADMIN tries to view different gym', async () => {
+      const differentGymId = 'different-gym-id';
+      jest
+        .spyOn(checkGymOwnershipUtil, 'getUserGym')
+        .mockResolvedValue(mockUserGym);
+
+      await expect(service.findOne(differentGymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(service.findOne(differentGymId, mockUser)).rejects.toThrow(
+        'You can only view your own gym',
+      );
     });
 
     it('should throw NotFoundException when gym not found', async () => {
       const gymId = 'non-existent-id';
+      jest
+        .spyOn(checkGymOwnershipUtil, 'getUserGym')
+        .mockResolvedValue(mockUserGym);
       mockDrizzle.query.gyms.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne(gymId)).rejects.toThrow(NotFoundException);
-      await expect(service.findOne(gymId)).rejects.toThrow(
-        `Gym with id ${gymId} not found`,
+      await expect(
+        service.findOne(mockUserGym.gymId, mockUser),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw InternalServerErrorException on unexpected error', async () => {
+      const gymId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      jest
+        .spyOn(checkGymOwnershipUtil, 'getUserGym')
+        .mockResolvedValue(mockUserGym);
+      mockDrizzle.query.gyms.findFirst.mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await expect(service.findOne(gymId, mockUser)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.findOne(gymId, mockUser)).rejects.toThrow(
+        'Failed to find gym',
       );
     });
   });

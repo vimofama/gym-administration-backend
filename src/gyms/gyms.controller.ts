@@ -20,17 +20,23 @@ import {
   ApiOkResponse,
   ApiBadRequestResponse,
   ApiNotFoundResponse,
+  ApiForbiddenResponse,
   ApiParam,
   ApiBody,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { Auth, GetUser } from '@/auth/decorators';
+import { ValidRoles } from '@/auth/interfaces';
+import { UserEntity } from '@/users/entities/user.entity';
 
 @Controller('gyms')
+@Auth()
 @ApiTags('Gyms')
 export class GymsController {
   constructor(private readonly gymsService: GymsService) {}
 
   @Post()
+  @Auth(ValidRoles.super_admin)
   @ApiOperation({ summary: 'Crear un gimnasio' })
   @ApiBody({ type: CreateGymDto })
   @ApiCreatedResponse({
@@ -68,6 +74,7 @@ export class GymsController {
   }
 
   @Get()
+  @Auth(ValidRoles.super_admin)
   @ApiOperation({ summary: 'Listar gimnasios (paginado)' })
   @ApiOkResponse({
     description: 'Lista paginada de gimnasios',
@@ -104,12 +111,17 @@ export class GymsController {
     description: 'Gimnasio encontrado',
     schema: { $ref: getSchemaPath(CreateGymDto) },
   })
+  @ApiForbiddenResponse({
+    description:
+      'Usuario no tiene membresía activa o intenta acceder a un gym que no es el suyo',
+  })
   @ApiNotFoundResponse({ description: 'Gimnasio no encontrado' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.gymsService.findOne(id);
+  findOne(@Param('id', ParseUUIDPipe) id: string, @GetUser() user: UserEntity) {
+    return this.gymsService.findOne(id, user);
   }
 
   @Patch(':id')
+  @Auth(ValidRoles.super_admin, ValidRoles.admin)
   @ApiOperation({ summary: 'Actualizar un gimnasio' })
   @ApiParam({
     name: 'id',
@@ -131,6 +143,7 @@ export class GymsController {
   }
 
   @Delete(':id')
+  @Auth(ValidRoles.super_admin)
   @ApiOperation({ summary: 'Eliminar (soft) un gimnasio' })
   @ApiParam({
     name: 'id',

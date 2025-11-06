@@ -20,18 +20,24 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiParam,
   ApiBody,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { Auth, GetUser } from '@/auth/decorators';
+import { ValidRoles } from '@/auth/interfaces';
+import { UserEntity } from '@/users/entities/user.entity';
 
 @Controller('classes')
+@Auth()
 @ApiTags('Classes')
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Post()
+  @Auth(ValidRoles.coach, ValidRoles.admin)
   @ApiOperation({ summary: 'Crear una clase' })
   @ApiBody({ type: CreateClassDto })
   @ApiCreatedResponse({
@@ -64,8 +70,15 @@ export class ClassesController {
     },
   })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
-  create(@Body() createClassDto: CreateClassDto): Promise<ClassEntity> {
-    return this.classesService.create(createClassDto);
+  @ApiForbiddenResponse({
+    description:
+      'Usuario no tiene membresía activa o intenta crear clase para otro gym',
+  })
+  create(
+    @Body() createClassDto: CreateClassDto,
+    @GetUser() user: UserEntity,
+  ): Promise<ClassEntity> {
+    return this.classesService.create(createClassDto, user);
   }
 
   @Get()
@@ -90,8 +103,14 @@ export class ClassesController {
       },
     },
   })
-  findAll(@Query() paginationDto: PaginationDto): Promise<findAllResponse> {
-    return this.classesService.findAll(paginationDto);
+  @ApiForbiddenResponse({
+    description: 'Usuario no tiene membresía activa en ningún gym',
+  })
+  findAll(
+    @Query() paginationDto: PaginationDto,
+    @GetUser() user: UserEntity,
+  ): Promise<findAllResponse> {
+    return this.classesService.findAll(paginationDto, user);
   }
 
   @Get(':id')
@@ -105,12 +124,21 @@ export class ClassesController {
     description: 'Clase encontrada',
     schema: { $ref: getSchemaPath(CreateClassDto) },
   })
-  @ApiNotFoundResponse({ description: 'Clase no encontrada' })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ClassEntity> {
-    return this.classesService.findOne(id);
+  @ApiForbiddenResponse({
+    description: 'Usuario no tiene membresía activa en ningún gym',
+  })
+  @ApiNotFoundResponse({
+    description: 'Clase no encontrada o no pertenece a tu gym',
+  })
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: UserEntity,
+  ): Promise<ClassEntity> {
+    return this.classesService.findOne(id, user);
   }
 
   @Patch(':id')
+  @Auth(ValidRoles.coach, ValidRoles.admin)
   @ApiOperation({ summary: 'Actualizar una clase' })
   @ApiParam({
     name: 'id',
@@ -123,27 +151,40 @@ export class ClassesController {
     schema: { $ref: getSchemaPath(CreateClassDto) },
   })
   @ApiBadRequestResponse({ description: 'Datos inválidos o estado inválido' })
+  @ApiForbiddenResponse({
+    description:
+      'Usuario no tiene membresía activa o la clase no pertenece a su gym',
+  })
   @ApiNotFoundResponse({ description: 'Clase no encontrada' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateClassDto: UpdateClassDto,
+    @GetUser() user: UserEntity,
   ): Promise<ClassEntity> {
-    return this.classesService.update(id, updateClassDto);
+    return this.classesService.update(id, updateClassDto, user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Eliminar (soft) una clase' })
+  @Auth(ValidRoles.coach, ValidRoles.admin)
+  @ApiOperation({ summary: 'Eliminar una clase (soft delete)' })
   @ApiParam({
     name: 'id',
     description: 'UUID de la clase',
     example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
   })
   @ApiOkResponse({
-    description: 'Clase eliminada (soft)',
+    description: 'Clase eliminada correctamente',
     schema: { $ref: getSchemaPath(CreateClassDto) },
   })
+  @ApiForbiddenResponse({
+    description:
+      'Usuario no tiene membresía activa o la clase no pertenece a su gym',
+  })
   @ApiNotFoundResponse({ description: 'Clase no encontrada' })
-  remove(@Param('id', ParseUUIDPipe) id: string): Promise<ClassEntity> {
-    return this.classesService.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: UserEntity,
+  ): Promise<ClassEntity> {
+    return this.classesService.remove(id, user);
   }
 }

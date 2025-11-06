@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -14,7 +15,8 @@ import * as sc from '@/drizzle/schema';
 import { and, eq } from 'drizzle-orm';
 import { ClassEnrollmentEntity } from './entities/class-enrollment.entity';
 import { classEnrollments } from '../drizzle/schema';
-import { PaginationDto } from '@/common';
+import { getUserGym, PaginationDto } from '@/common';
+import { UserEntity } from '@/users/entities/user.entity';
 
 @Injectable()
 export class ClassEnrollmentsService {
@@ -27,17 +29,18 @@ export class ClassEnrollmentsService {
 
   async create(
     createClassEnrollmentDto: CreateClassEnrollmentDto,
+    user: UserEntity,
   ): Promise<ClassEnrollmentEntity> {
     const { classId, userGymId } = createClassEnrollmentDto;
     try {
       const [classData, userGymData] = await Promise.all([
         this.drizzle.query.classes.findFirst({
           where: eq(sc.classes.id, classId),
-          columns: { id: true },
+          columns: { id: true, gymId: true },
         }),
         this.drizzle.query.userGyms.findFirst({
           where: eq(sc.userGyms.id, userGymId),
-          columns: { id: true },
+          columns: { id: true, userId: true, gymId: true },
         }),
       ]);
 
@@ -48,6 +51,18 @@ export class ClassEnrollmentsService {
       if (!userGymData) {
         throw new BadRequestException(
           `User with ID ${userGymId} is not enrolled in any gym`,
+        );
+      }
+
+      if (userGymData.userId !== user.id) {
+        throw new BadRequestException(
+          `UserGym with ID ${userGymId} does not belong to the authenticated user`,
+        );
+      }
+
+      if (classData.gymId !== userGymData.gymId) {
+        throw new BadRequestException(
+          `Class with ID ${classId} does not belong to the same gym as the UserGym with ID ${userGymId}`,
         );
       }
 
@@ -64,29 +79,73 @@ export class ClassEnrollmentsService {
     }
   }
 
-  async findAll(paginationDto: PaginationDto) {
-    const { page = 1, limit = 10 } = paginationDto;
-    const totalPages = await this.drizzle.$count(sc.classEnrollments);
-    const offset = (page - 1) * limit;
-    return {
-      meta: {
-        total: totalPages,
-        page,
-        lastPage: Math.ceil(totalPages / limit),
-      },
-      data: await this.drizzle.query.classEnrollments.findMany({
+  async findAll(paginationDto: PaginationDto, user: UserEntity) {
+    try {
+      // Obtener el userGym completo del usuario autenticado
+      const userGym = await getUserGym(this.drizzle, user.id);
+
+      if (!userGym) {
+        throw new ForbiddenException(
+          'User does not have an active gym membership',
+        );
+      }
+
+      const { page = 1, limit = 10 } = paginationDto;
+
+      // Contar solo las inscripciones que coinciden con los filtros
+      const totalPages = await this.drizzle.$count(
+        sc.classEnrollments,
+        and(
+          eq(sc.classEnrollments.isActive, true),
+          eq(sc.classEnrollments.userGymId, userGym.id),
+        ),
+      );
+
+      const offset = (page - 1) * limit;
+
+      // Filtrar inscripciones por el userGymId del usuario autenticado
+      const data = await this.drizzle.query.classEnrollments.findMany({
+        where: and(
+          eq(sc.classEnrollments.isActive, true),
+          eq(sc.classEnrollments.userGymId, userGym.id),
+        ),
         limit,
         offset,
-      }),
-    };
+      });
+
+      return {
+        meta: {
+          total: totalPages,
+          page,
+          lastPage: Math.ceil(totalPages / limit),
+        },
+        data,
+      };
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      this.logger.error('Error finding all class enrollments', error);
+      throw new InternalServerErrorException(
+        'Error finding all class enrollments',
+      );
+    }
   }
 
-  async findOne(id: string): Promise<ClassEnrollmentEntity> {
+  async findOne(id: string, user: UserEntity): Promise<ClassEnrollmentEntity> {
+    // Obtener el userGym del usuario autenticado
+    const userGym = await getUserGym(this.drizzle, user.id);
+
+    if (!userGym) {
+      throw new ForbiddenException(
+        'User does not have an active gym membership',
+      );
+    }
+
     const classEnrollment = await this.drizzle.query.classEnrollments.findFirst(
       {
         where: and(
           eq(classEnrollments.id, id),
           eq(classEnrollments.isActive, true),
+          eq(classEnrollments.userGymId, userGym.id), // Solo ve sus propias inscripciones
         ),
       },
     );
@@ -101,12 +160,28 @@ export class ClassEnrollmentsService {
   async update(
     id: string,
     updateClassEnrollmentDto: UpdateClassEnrollmentDto,
+    user: UserEntity,
   ): Promise<ClassEnrollmentEntity> {
+    // Obtener el userGym del usuario autenticado
+    const userGym = await getUserGym(this.drizzle, user.id);
+
+    if (!userGym) {
+      throw new ForbiddenException(
+        'User does not have an active gym membership',
+      );
+    }
+
     try {
+      // Actualizar solo si pertenece al userGym del usuario
       const [updateClassEnrollment] = await this.drizzle
         .update(sc.classEnrollments)
         .set(updateClassEnrollmentDto)
-        .where(eq(sc.classEnrollments.id, id))
+        .where(
+          and(
+            eq(sc.classEnrollments.id, id),
+            eq(sc.classEnrollments.userGymId, userGym.id), // Solo actualiza sus inscripciones
+          ),
+        )
         .returning();
 
       if (!updateClassEnrollment) {
@@ -121,15 +196,30 @@ export class ClassEnrollmentsService {
     }
   }
 
-  async remove(id: string): Promise<ClassEnrollmentEntity> {
+  async remove(id: string, user: UserEntity): Promise<ClassEnrollmentEntity> {
+    // Obtener el userGym del usuario autenticado
+    const userGym = await getUserGym(this.drizzle, user.id);
+
+    if (!userGym) {
+      throw new ForbiddenException(
+        'User does not have an active gym membership',
+      );
+    }
+
     try {
+      // Eliminar solo si pertenece al userGym del usuario
       const [updateClassEnrollment] = await this.drizzle
         .update(sc.classEnrollments)
         .set({
           isActive: false,
           isDeleted: true,
         })
-        .where(eq(sc.classEnrollments.id, id))
+        .where(
+          and(
+            eq(sc.classEnrollments.id, id),
+            eq(sc.classEnrollments.userGymId, userGym.id), // Solo elimina sus inscripciones
+          ),
+        )
         .returning();
 
       if (!updateClassEnrollment) {

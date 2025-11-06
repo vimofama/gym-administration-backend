@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { GymsModule } from './gyms/gyms.module';
 import { ClassesModule } from './classes/classes.module';
@@ -22,7 +20,7 @@ import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.mo
     UserGymsModule,
     ClassEnrollmentsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}

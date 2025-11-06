@@ -1,16 +1,16 @@
-import {
-  pgTable,
-  varchar,
-  boolean,
-  timestamp,
-  uuid,
-  integer,
-  text,
-  uniqueIndex,
-  index,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 // Enums
 export const roleTypeEnum = pgEnum('role_type', [

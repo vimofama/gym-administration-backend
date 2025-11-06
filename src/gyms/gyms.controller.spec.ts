@@ -1,16 +1,31 @@
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { GymsController } from './gyms.controller';
-import { GymsService } from './gyms.service';
+
 import { CreateGymDto } from './dto/create-gym.dto';
 import { UpdateGymDto } from './dto/update-gym.dto';
-import {
-  NotFoundException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { GymsController } from './gyms.controller';
+import { GymsService } from './gyms.service';
 
 describe('GymsController', () => {
   let controller: GymsController;
   let service: GymsService;
+
+  const mockUser = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa9',
+    email: 'test@example.com',
+    password: 'hashedpassword',
+    firstName: 'Test',
+    lastName: 'User',
+    role: 'ADMIN' as const,
+    isActive: true,
+    isDeleted: false,
+    createdAt: new Date('2025-10-26T10:00:00Z'),
+    updatedAt: new Date('2025-10-26T10:00:00Z'),
+  };
 
   const mockGym = {
     id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
@@ -164,11 +179,38 @@ describe('GymsController', () => {
 
       mockGymsService.findOne.mockResolvedValue(mockGym);
 
-      const result = await controller.findOne(gymId);
+      const result = await controller.findOne(gymId, mockUser);
 
       expect(result).toEqual(mockGym);
-      expect(service.findOne).toHaveBeenCalledWith(gymId);
+      expect(service.findOne).toHaveBeenCalledWith(gymId, mockUser);
       expect(service.findOne).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException if user does not have active gym', async () => {
+      const gymId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+
+      mockGymsService.findOne.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(controller.findOne(gymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('should throw ForbiddenException if user tries to view different gym', async () => {
+      const gymId = 'different-gym-id';
+
+      mockGymsService.findOne.mockRejectedValue(
+        new ForbiddenException('You can only view your own gym'),
+      );
+
+      await expect(controller.findOne(gymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(controller.findOne(gymId, mockUser)).rejects.toThrow(
+        'You can only view your own gym',
+      );
     });
 
     it('should throw NotFoundException when gym not found', async () => {
@@ -178,10 +220,10 @@ describe('GymsController', () => {
         new NotFoundException(`Gym with id ${gymId} not found`),
       );
 
-      await expect(controller.findOne(gymId)).rejects.toThrow(
+      await expect(controller.findOne(gymId, mockUser)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(controller.findOne(gymId)).rejects.toThrow(
+      await expect(controller.findOne(gymId, mockUser)).rejects.toThrow(
         `Gym with id ${gymId} not found`,
       );
     });

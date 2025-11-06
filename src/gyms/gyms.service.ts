@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -10,9 +11,10 @@ import { UpdateGymDto } from './dto/update-gym.dto';
 import { DrizzleProvider } from '@/drizzle/drizzle.provider';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as sc from '@/drizzle/schema';
-import { PaginationDto } from '@/common';
+import { getUserGym, PaginationDto } from '@/common';
 import { eq } from 'drizzle-orm';
 import { GymEntity } from './entities/gym.entity';
+import { UserEntity } from '@/users/entities/user.entity';
 
 @Injectable()
 export class GymsService {
@@ -56,15 +58,38 @@ export class GymsService {
     };
   }
 
-  async findOne(id: string): Promise<GymEntity> {
-    //? Verificar si es necesario devolver gym con sus relaciones
-    const gym = await this.drizzle.query.gyms.findFirst({
-      where: eq(sc.gyms.id, id),
-    });
-    if (!gym) {
-      throw new NotFoundException(`Gym with id ${id} not found`);
+  async findOne(id: string, user: UserEntity): Promise<GymEntity> {
+    try {
+      // Obtener el gym del usuario autenticado
+      const userGym = await getUserGym(this.drizzle, user.id);
+
+      if (!userGym) {
+        throw new ForbiddenException(
+          'User does not have an active gym membership',
+        );
+      }
+
+      // Validar que el gym solicitado sea el gym del usuario
+      // SUPER_ADMIN puede ver cualquier gym, los demás solo el suyo
+      if (user.role !== 'SUPER_ADMIN' && userGym.gymId !== id) {
+        throw new ForbiddenException('You can only view your own gym');
+      }
+
+      const gym = await this.drizzle.query.gyms.findFirst({
+        where: eq(sc.gyms.id, id),
+      });
+
+      if (!gym) {
+        throw new NotFoundException(`Gym with id ${id} not found`);
+      }
+
+      return gym;
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      if (error instanceof NotFoundException) throw error;
+      this.logger.error('Failed to find gym', error);
+      throw new InternalServerErrorException('Failed to find gym');
     }
-    return gym;
   }
 
   async update(id: string, updateGymDto: UpdateGymDto): Promise<GymEntity> {

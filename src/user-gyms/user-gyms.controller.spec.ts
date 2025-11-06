@@ -1,17 +1,33 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { UserGymsController } from './user-gyms.controller';
-import { UserGymsService } from './user-gyms.service';
-import { CreateUserGymDto } from './dto/create-user-gym.dto';
-import { UpdateUserGymDto } from './dto/update-user-gym.dto';
 import {
   BadRequestException,
+  ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
+import { CreateUserGymDto } from './dto/create-user-gym.dto';
+import { UpdateUserGymDto } from './dto/update-user-gym.dto';
+import { UserGymsController } from './user-gyms.controller';
+import { UserGymsService } from './user-gyms.service';
+import { UserEntity } from '@/users/entities/user.entity';
 
 describe('UserGymsController', () => {
   let controller: UserGymsController;
   let service: UserGymsService;
+
+  const mockUser: UserEntity = {
+    id: '1fa85f64-5717-4562-b3fc-2c963f66afa1',
+    email: 'admin@example.com',
+    password: 'hashedPassword123',
+    firstName: 'Admin',
+    lastName: 'User',
+    role: 'ADMIN',
+    isActive: true,
+    isDeleted: false,
+    createdAt: new Date('2025-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+  };
 
   const mockUserGym = {
     id: '5fa85f64-5717-4562-b3fc-2c963f66afa8',
@@ -66,11 +82,28 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.create.mockResolvedValue(mockUserGym);
 
-      const result = await controller.create(createUserGymDto);
+      const result = await controller.create(createUserGymDto, mockUser);
 
       expect(result).toEqual(mockUserGym);
-      expect(service.create).toHaveBeenCalledWith(createUserGymDto);
+      expect(service.create).toHaveBeenCalledWith(createUserGymDto, mockUser);
       expect(service.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when user does not have active gym membership', async () => {
+      const createUserGymDto: CreateUserGymDto = {
+        userId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+        gymId: '4fa85f64-5717-4562-b3fc-2c963f66afa7',
+        membershipType: 'monthly',
+      };
+
+      mockUserGymsService.create.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(
+        controller.create(createUserGymDto, mockUser),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.create).toHaveBeenCalledWith(createUserGymDto, mockUser);
     });
 
     it('should throw BadRequestException when user does not exist', async () => {
@@ -86,10 +119,10 @@ describe('UserGymsController', () => {
         ),
       );
 
-      await expect(controller.create(createUserGymDto)).rejects.toThrow(
-        BadRequestException,
-      );
-      expect(service.create).toHaveBeenCalledWith(createUserGymDto);
+      await expect(
+        controller.create(createUserGymDto, mockUser),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.create).toHaveBeenCalledWith(createUserGymDto, mockUser);
     });
 
     it('should throw BadRequestException when gym does not exist', async () => {
@@ -105,9 +138,9 @@ describe('UserGymsController', () => {
         ),
       );
 
-      await expect(controller.create(createUserGymDto)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        controller.create(createUserGymDto, mockUser),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw InternalServerErrorException on service error', async () => {
@@ -121,9 +154,9 @@ describe('UserGymsController', () => {
         new InternalServerErrorException('Error creating userGym'),
       );
 
-      await expect(controller.create(createUserGymDto)).rejects.toThrow(
-        InternalServerErrorException,
-      );
+      await expect(
+        controller.create(createUserGymDto, mockUser),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -141,11 +174,24 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.findAll.mockResolvedValue(expectedResult);
 
-      const result = await controller.findAll(paginationDto);
+      const result = await controller.findAll(paginationDto, mockUser);
 
       expect(result).toEqual(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(paginationDto);
+      expect(service.findAll).toHaveBeenCalledWith(paginationDto, mockUser);
       expect(service.findAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when user does not have active gym membership', async () => {
+      const paginationDto = { page: 1, limit: 10 };
+
+      mockUserGymsService.findAll.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(controller.findAll(paginationDto, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(service.findAll).toHaveBeenCalledWith(paginationDto, mockUser);
     });
 
     it('should handle empty pagination query', async () => {
@@ -160,10 +206,10 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.findAll.mockResolvedValue(expectedResult);
 
-      const result = await controller.findAll({});
+      const result = await controller.findAll({}, mockUser);
 
       expect(result).toEqual(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith({});
+      expect(service.findAll).toHaveBeenCalledWith({}, mockUser);
     });
 
     it('should return paginated results for page 2', async () => {
@@ -179,10 +225,10 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.findAll.mockResolvedValue(expectedResult);
 
-      const result = await controller.findAll(paginationDto);
+      const result = await controller.findAll(paginationDto, mockUser);
 
       expect(result).toEqual(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(paginationDto);
+      expect(service.findAll).toHaveBeenCalledWith(paginationDto, mockUser);
     });
   });
 
@@ -192,11 +238,24 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.findOne.mockResolvedValue(mockUserGym);
 
-      const result = await controller.findOne(userGymId);
+      const result = await controller.findOne(userGymId, mockUser);
 
       expect(result).toEqual(mockUserGym);
-      expect(service.findOne).toHaveBeenCalledWith(userGymId);
+      expect(service.findOne).toHaveBeenCalledWith(userGymId, mockUser);
       expect(service.findOne).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when user does not have active gym membership', async () => {
+      const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
+
+      mockUserGymsService.findOne.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(controller.findOne(userGymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(service.findOne).toHaveBeenCalledWith(userGymId, mockUser);
     });
 
     it('should throw NotFoundException when user-gym not found', async () => {
@@ -206,10 +265,10 @@ describe('UserGymsController', () => {
         new NotFoundException(`UserGym with id ${userGymId} not found`),
       );
 
-      await expect(controller.findOne(userGymId)).rejects.toThrow(
+      await expect(controller.findOne(userGymId, mockUser)).rejects.toThrow(
         NotFoundException,
       );
-      expect(service.findOne).toHaveBeenCalledWith(userGymId);
+      expect(service.findOne).toHaveBeenCalledWith(userGymId, mockUser);
     });
   });
 
@@ -223,11 +282,39 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.update.mockResolvedValue(updatedUserGym);
 
-      const result = await controller.update(userGymId, updateUserGymDto);
+      const result = await controller.update(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
 
       expect(result).toEqual(updatedUserGym);
-      expect(service.update).toHaveBeenCalledWith(userGymId, updateUserGymDto);
+      expect(service.update).toHaveBeenCalledWith(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
       expect(service.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when user does not have active gym membership', async () => {
+      const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
+      const updateUserGymDto: UpdateUserGymDto = {
+        membershipType: 'annual',
+      };
+
+      mockUserGymsService.update.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(
+        controller.update(userGymId, updateUserGymDto, mockUser),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.update).toHaveBeenCalledWith(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
     });
 
     it('should update membership type to DAILY', async () => {
@@ -239,10 +326,18 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.update.mockResolvedValue(updatedUserGym);
 
-      const result = await controller.update(userGymId, updateUserGymDto);
+      const result = await controller.update(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
 
       expect(result).toEqual(updatedUserGym);
-      expect(service.update).toHaveBeenCalledWith(userGymId, updateUserGymDto);
+      expect(service.update).toHaveBeenCalledWith(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
     });
 
     it('should throw NotFoundException when user-gym not found', async () => {
@@ -256,9 +351,13 @@ describe('UserGymsController', () => {
       );
 
       await expect(
-        controller.update(userGymId, updateUserGymDto),
+        controller.update(userGymId, updateUserGymDto, mockUser),
       ).rejects.toThrow(NotFoundException);
-      expect(service.update).toHaveBeenCalledWith(userGymId, updateUserGymDto);
+      expect(service.update).toHaveBeenCalledWith(
+        userGymId,
+        updateUserGymDto,
+        mockUser,
+      );
     });
 
     it('should throw InternalServerErrorException on service error', async () => {
@@ -272,7 +371,7 @@ describe('UserGymsController', () => {
       );
 
       await expect(
-        controller.update(userGymId, updateUserGymDto),
+        controller.update(userGymId, updateUserGymDto, mockUser),
       ).rejects.toThrow(InternalServerErrorException);
     });
   });
@@ -288,11 +387,24 @@ describe('UserGymsController', () => {
 
       mockUserGymsService.remove.mockResolvedValue(deletedUserGym);
 
-      const result = await controller.remove(userGymId);
+      const result = await controller.remove(userGymId, mockUser);
 
       expect(result).toEqual(deletedUserGym);
-      expect(service.remove).toHaveBeenCalledWith(userGymId);
+      expect(service.remove).toHaveBeenCalledWith(userGymId, mockUser);
       expect(service.remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when user does not have active gym membership', async () => {
+      const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
+
+      mockUserGymsService.remove.mockRejectedValue(
+        new ForbiddenException('User does not have an active gym membership'),
+      );
+
+      await expect(controller.remove(userGymId, mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(service.remove).toHaveBeenCalledWith(userGymId, mockUser);
     });
 
     it('should throw NotFoundException when user-gym not found', async () => {
@@ -302,10 +414,10 @@ describe('UserGymsController', () => {
         new NotFoundException(`UserGym with id ${userGymId} not found`),
       );
 
-      await expect(controller.remove(userGymId)).rejects.toThrow(
+      await expect(controller.remove(userGymId, mockUser)).rejects.toThrow(
         NotFoundException,
       );
-      expect(service.remove).toHaveBeenCalledWith(userGymId);
+      expect(service.remove).toHaveBeenCalledWith(userGymId, mockUser);
     });
 
     it('should throw InternalServerErrorException on service error', async () => {
@@ -315,7 +427,7 @@ describe('UserGymsController', () => {
         new InternalServerErrorException('Failed to delete UserGym'),
       );
 
-      await expect(controller.remove(userGymId)).rejects.toThrow(
+      await expect(controller.remove(userGymId, mockUser)).rejects.toThrow(
         InternalServerErrorException,
       );
     });
