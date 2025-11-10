@@ -34,20 +34,22 @@ export class UserGymsService {
     try {
       const { userId, gymId } = createUserGymDto;
 
-      // Validar que el usuario autenticado tiene membresía activa
-      const userGym = await getUserGym(this.drizzle, user.id);
-      if (!userGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
+      // SUPER_ADMIN puede asignar usuarios a cualquier gym sin necesidad de tener gym propio
+      if (user.role !== 'SUPER_ADMIN') {
+        // Validar que el usuario autenticado tiene membresía activa
+        const userGym = await getUserGym(this.drizzle, user.id);
+        if (!userGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to create user-gym relationships',
+          );
+        }
 
-      // Solo SUPER_ADMIN puede asignar usuarios a cualquier gym
-      // ADMIN solo puede asignar usuarios a su propio gym
-      if (user.role !== 'SUPER_ADMIN' && userGym.gymId !== gymId) {
-        throw new ForbiddenException(
-          'You can only assign users to your own gym',
-        );
+        // ADMIN solo puede asignar usuarios a su propio gym
+        if (userGym.gymId !== gymId) {
+          throw new ForbiddenException(
+            'You can only assign users to your own gym',
+          );
+        }
       }
 
       const [targetUser, gym] = await Promise.all([
@@ -91,25 +93,28 @@ export class UserGymsService {
     data: UserGymEntity[];
   }> {
     const { page = 1, limit = 10 } = paginationDto;
-
-    // Validar que el usuario autenticado tiene membresía activa
-    const userGym = await getUserGym(this.drizzle, user.id);
-    if (!userGym) {
-      throw new ForbiddenException(
-        'User does not have an active gym membership',
-      );
-    }
-
     const offset = (page - 1) * limit;
 
-    // SUPER_ADMIN puede ver todos los userGyms, ADMIN solo los de su gym
+    // SUPER_ADMIN puede ver todos los userGyms sin necesidad de gym
     let whereCondition;
     if (user.role === 'SUPER_ADMIN') {
-      whereCondition = eq(sc.userGyms.isActive, true);
+      whereCondition = and(
+        eq(sc.userGyms.isActive, true),
+        eq(sc.userGyms.isDeleted, false),
+      );
     } else {
+      // Validar que el usuario autenticado tiene membresía activa
+      const userGym = await getUserGym(this.drizzle, user.id);
+      if (!userGym) {
+        throw new ForbiddenException(
+          'You must be assigned to a gym to view user-gym relationships',
+        );
+      }
+
       whereCondition = and(
         eq(sc.userGyms.gymId, userGym.gymId),
         eq(sc.userGyms.isActive, true),
+        eq(sc.userGyms.isDeleted, false),
       );
     }
 
@@ -118,7 +123,7 @@ export class UserGymsService {
     return {
       meta: {
         total: totalPages,
-        page,
+        page: Number(page),
         lastPage: Math.ceil(totalPages / limit),
       },
       data: await this.drizzle.query.userGyms.findMany({
@@ -131,30 +136,30 @@ export class UserGymsService {
 
   async findOne(id: string, user: UserEntity): Promise<UserGymEntity> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       const targetUserGym = await this.drizzle.query.userGyms.findFirst({
-        where: eq(sc.userGyms.id, id),
+        where: and(eq(sc.userGyms.id, id), eq(sc.userGyms.isDeleted, false)),
       });
 
       if (!targetUserGym) {
         throw new NotFoundException(`UserGym with id ${id} not found`);
       }
 
-      // SUPER_ADMIN puede ver cualquier userGym, otros solo los de su gym
-      if (
-        user.role !== 'SUPER_ADMIN' &&
-        authUserGym.gymId !== targetUserGym.gymId
-      ) {
-        throw new ForbiddenException(
-          'You can only view user-gym relationships from your own gym',
-        );
+      // SUPER_ADMIN puede ver cualquier userGym sin necesidad de gym
+      if (user.role !== 'SUPER_ADMIN') {
+        // Validar que el usuario autenticado tiene membresía activa
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to view user-gym relationships',
+          );
+        }
+
+        // Verificar que el userGym pertenece al mismo gym
+        if (authUserGym.gymId !== targetUserGym.gymId) {
+          throw new ForbiddenException(
+            'You can only view user-gym relationships from your own gym',
+          );
+        }
       }
 
       return targetUserGym;
@@ -175,14 +180,6 @@ export class UserGymsService {
     user: UserEntity,
   ): Promise<UserGymEntity> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       // Verificar que el userGym existe
       const targetUserGym = await this.drizzle.query.userGyms.findFirst({
         where: eq(sc.userGyms.id, id),
@@ -192,14 +189,22 @@ export class UserGymsService {
         throw new NotFoundException(`UserGym with id ${id} not found`);
       }
 
-      // SUPER_ADMIN puede actualizar cualquier userGym, otros solo los de su gym
-      if (
-        user.role !== 'SUPER_ADMIN' &&
-        authUserGym.gymId !== targetUserGym.gymId
-      ) {
-        throw new ForbiddenException(
-          'You can only update user-gym relationships from your own gym',
-        );
+      // SUPER_ADMIN puede actualizar cualquier userGym sin necesidad de gym
+      if (user.role !== 'SUPER_ADMIN') {
+        // Validar que el usuario autenticado tiene membresía activa
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to update user-gym relationships',
+          );
+        }
+
+        // Verificar que el userGym pertenece al mismo gym
+        if (authUserGym.gymId !== targetUserGym.gymId) {
+          throw new ForbiddenException(
+            'You can only update user-gym relationships from your own gym',
+          );
+        }
       }
 
       const [updatedUserGym] = await this.drizzle
@@ -222,14 +227,6 @@ export class UserGymsService {
 
   async remove(id: string, user: UserEntity): Promise<UserGymEntity> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       // Verificar que el userGym existe
       const targetUserGym = await this.drizzle.query.userGyms.findFirst({
         where: eq(sc.userGyms.id, id),
@@ -239,14 +236,22 @@ export class UserGymsService {
         throw new NotFoundException(`UserGym with id ${id} not found`);
       }
 
-      // SUPER_ADMIN puede eliminar cualquier userGym, otros solo los de su gym
-      if (
-        user.role !== 'SUPER_ADMIN' &&
-        authUserGym.gymId !== targetUserGym.gymId
-      ) {
-        throw new ForbiddenException(
-          'You can only remove user-gym relationships from your own gym',
-        );
+      // SUPER_ADMIN puede eliminar cualquier userGym sin necesidad de gym
+      if (user.role !== 'SUPER_ADMIN') {
+        // Validar que el usuario autenticado tiene membresía activa
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to remove user-gym relationships',
+          );
+        }
+
+        // Verificar que el userGym pertenece al mismo gym
+        if (authUserGym.gymId !== targetUserGym.gymId) {
+          throw new ForbiddenException(
+            'You can only remove user-gym relationships from your own gym',
+          );
+        }
       }
 
       const [deletedUserGym] = await this.drizzle

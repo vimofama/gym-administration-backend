@@ -37,7 +37,7 @@ export class UserGymsController {
   constructor(private readonly userGymsService: UserGymsService) {}
 
   @Post()
-  @Auth(ValidRoles.admin)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin)
   @ApiOperation({ summary: 'Crear una relación usuario-gimnasio (membresía)' })
   @ApiBody({ type: CreateUserGymDto })
   @ApiCreatedResponse({
@@ -87,7 +87,7 @@ export class UserGymsController {
   }
 
   @Get()
-  @Auth(ValidRoles.admin, ValidRoles.coach)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({ summary: 'Listar relaciones usuario-gimnasio (paginado)' })
   @ApiForbiddenResponse({
     description: 'Usuario no tiene membresía activa',
@@ -234,7 +234,7 @@ export class UserGymsController {
   }
 
   @Patch(':id')
-  @Auth(ValidRoles.admin, ValidRoles.coach)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({ summary: 'Actualizar una relación usuario-gimnasio' })
   @ApiParam({
     name: 'id',
@@ -312,7 +312,7 @@ export class UserGymsController {
   }
 
   @Delete(':id')
-  @Auth(ValidRoles.admin, ValidRoles.coach)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({
     summary: 'Eliminar (soft delete) una relación usuario-gimnasio',
   })
