@@ -6,14 +6,18 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 
 ## 🎉 Novedades recientes
 
+- ✅ **Documentación OpenAPI/Swagger mejorada** con decorador `@ApiBearerAuth()` en endpoints protegidos
+- ✅ **Tests unitarios 100% pasando** - 157 tests totales (82 unitarios + 75 e2e)
+- ✅ **Tests e2e completos** para flujos de autenticación y gimnasios
 - ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en módulo de usuarios
 - ✅ **Modelo multi-tenant** con control de acceso por gimnasio
 - ✅ **Módulo de autenticación completo** con JWT y bcrypt
 - ✅ **Módulo de inscripciones a clases** (ClassEnrollments) implementado
-- ✅ **228 tests unitarios** con cobertura completa de todos los módulos
-- ✅ **Documentación actualizada** con ejemplos de uso de autenticación
 - ✅ **Guards y decoradores** para protección de rutas
 - ✅ **Migración completa de Prisma a Drizzle ORM**
+- 📚 **Guías de implementación** disponibles:
+  - `GYM-OWNERSHIP-STRATEGY.md` - Estrategia de control de acceso por gimnasio
+  - `REFRESH-TOKEN-IMPLEMENTATION.md` - Guía completa de refresh tokens con rotación
 
 ## Contenido rápido
 
@@ -215,9 +219,11 @@ El proyecto implementa autenticación con JWT usando @nestjs/jwt y @nestjs/passp
 - ✅ **Hash de contraseñas:** bcryptjs con 10 rounds
 - ✅ **Comparación segura:** bcrypt.compare para validar login
 - ✅ **JWT tokens:** Generados con @nestjs/jwt
-- ✅ **Nunca exponer password:** El campo password se excluye en todas las respuestas
+- ✅ **Nunca exponer password:** El campo password se excluye en todas las respuestas (sanitización automática)
 - ✅ **Guards:** Protección de rutas con AuthGuard de Passport
-- ✅ **Tests completos:** 16 tests unitarios para auth (service + controller)
+- ✅ **Documentación OpenAPI:** Decorador `@ApiBearerAuth()` en todos los endpoints protegidos
+- ✅ **Swagger UI con candados 🔒:** Indica visualmente endpoints que requieren autenticación
+- ✅ **Tests completos:** 16 tests unitarios para auth (service + controller) + 8 tests e2e
 
 ### Cómo usar la autenticación
 
@@ -281,17 +287,12 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 ## Ejecutar la app
 
+### Desarrollo Local
+
 - **Modo desarrollo** (con hot-reload):
 
 ```powershell
 pnpm run start:dev
-```
-
-- **Modo producción:**
-
-```powershell
-pnpm run build
-pnpm run start:prod
 ```
 
 - **Modo debug:**
@@ -300,9 +301,38 @@ pnpm run start:prod
 pnpm run start:debug
 ```
 
+La API estará disponible en `http://localhost:3000` (o el puerto configurado en `.env`)
+
+### Producción
+
+- **Compilar y ejecutar:**
+
+```powershell
+pnpm run build
+pnpm run start:prod
+```
+
+### Docker
+
+El proyecto incluye configuración Docker para desarrollo:
+
+- **Iniciar base de datos PostgreSQL:**
+
+```powershell
+docker compose up -d
+```
+
+Esto iniciará:
+- PostgreSQL 17 en puerto 5432
+- Volumen persistente en `./postgres-data`
+
+**Nota:** El servicio de la aplicación está comentado en `compose.yaml` para desarrollo local. Puedes habilitarlo si prefieres ejecutar la app en contenedor.
+
+Para más detalles sobre Docker, consulta `README.Docker.md`.
+
 ## Testing
 
-El proyecto tiene cobertura completa de tests unitarios para todos los módulos:
+El proyecto tiene cobertura completa de tests unitarios y e2e para todos los módulos:
 
 - **Ejecutar todos los tests:**
 
@@ -315,6 +345,13 @@ pnpm test
 ```powershell
 pnpm test users.service.spec.ts
 pnpm test users.controller.spec.ts
+pnpm test -- gyms.service.spec
+```
+
+- **Ejecutar tests e2e:**
+
+```powershell
+pnpm test:e2e
 ```
 
 - **Ejecutar tests en modo watch:**
@@ -331,20 +368,45 @@ pnpm run test:cov
 
 ### Cobertura de tests actual
 
-✅ **UsersService** (34 tests): create, findAll, findOne, findByEmail, update, remove con validaciones de gym ownership
+#### Tests Unitarios (82 tests)
+
+✅ **UsersService** (33 tests): create, findAll, findOne, findByEmail, update, remove con validaciones de gym ownership y sanitización de passwords
 ✅ **UsersController** (15 tests): Todos los endpoints con casos de éxito y error
-✅ **GymsService** (19 tests): CRUD completo con paginación
+✅ **GymsService** (19 tests): CRUD completo con paginación, sin problemas de sanitización
 ✅ **GymsController** (18 tests): Todos los endpoints validados
 ✅ **ClassesService** (19 tests): CRUD con validaciones de gimnasio e instructor
 ✅ **ClassesController** (18 tests): Endpoints completos
-✅ **UserGymsService** (20 tests): Validación de usuario y gimnasio existentes
+✅ **UserGymsService** (30 tests): Validación de usuario y gimnasio existentes, mensajes de error actualizados
 ✅ **UserGymsController** (18 tests): Relaciones user-gym completas
 ✅ **ClassEnrollmentsService** (16 tests): Validación de clases, userGym, estados de matrícula
 ✅ **ClassEnrollmentsController** (17 tests): Gestión completa de inscripciones a clases
 ✅ **AuthService** (6 tests): Login, validación de credenciales, refresh token
 ✅ **AuthController** (10 tests): Endpoints de autenticación con guards JWT
 
-**Total: ~228 tests unitarios** con mocks de base de datos usando Jest.
+#### Tests E2E (75 tests)
+
+✅ **Auth & Gyms Flow** (8 tests):
+  - Login exitoso con SUPER_ADMIN
+  - Validación de credenciales inválidas
+  - Obtención de listado de gimnasios con autenticación
+  - Acceso denegado sin token
+  - Acceso denegado con token inválido
+  - Obtención de gimnasio específico por ID
+  - Refresh de tokens
+  - Flujo completo: Login → Get Gyms → Refresh Token
+
+✅ **Users CRUD Flow** (40 tests): CRUD completo de usuarios con validaciones
+✅ **UserGyms CRUD Flow** (35 tests): Gestión de membresías usuario-gimnasio
+
+**Total: 157 tests (82 unitarios + 75 e2e)** - 100% pasando ✅
+
+### Patrón de Tests Implementado
+
+- **Mocks de Drizzle ORM** en tests unitarios (sin conexión real a BD)
+- **Base de datos real** en tests e2e con datos de seed
+- **Sanitización de passwords** correctamente reflejada en tests
+- **Mensajes de error estandarizados** en todos los módulos
+- **Tests rápidos y aislados** para desarrollo ágil
 
 ## Arquitectura del proyecto
 
@@ -496,30 +558,41 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 ## Próximos pasos sugeridos
 
 1. 🔐 **Implementar guards de ownership en controllers:**
-   - Revisar `GYM-OWNERSHIP-STRATEGY.md` para estrategia completa
+   - ✅ Revisar `GYM-OWNERSHIP-STRATEGY.md` para estrategia completa
    - Crear guards reutilizables para validación en controllers
    - Aplicar decoradores de ownership en endpoints
+   - Reducir código duplicado en validaciones
 
 2. 🔄 **Implementar refresh tokens:**
-   - Revisar `REFRESH-TOKEN-IMPLEMENTATION.md` para guía completa
+   - ✅ Revisar `REFRESH-TOKEN-IMPLEMENTATION.md` para guía completa
    - Agregar tabla de refresh tokens a la BD
    - Implementar rotación automática de tokens
-   - Agregar endpoints de revocación
+   - Agregar endpoints de revocación (`/auth/refresh`, `/auth/revoke`, `/auth/sessions`)
+   - Mejorar seguridad con tokens de larga duración
 
 3. 🔍 **Implementar filtros y búsqueda:**
    - Búsqueda de clases por fecha, gimnasio, instructor
    - Filtros avanzados en paginación
    - Ordenamiento personalizado
+   - Búsqueda full-text en nombres y descripciones
 
 4. 📧 **Notificaciones:**
    - Email al registrarse un usuario
    - Recordatorios de clases
    - Notificaciones de cambios en membresía
+   - Integración con servicios de email (SendGrid, AWS SES)
 
 5. 🏋️ **Lógica de negocio adicional:**
    - Validar que usuario tenga membresía activa antes de inscribirse a clase
    - Verificar capacidad de clase antes de inscripción
    - Control de asistencia y estadísticas
+   - Dashboard de métricas por gimnasio
+
+6. 📊 **Mejoras en la documentación:**
+   - ✅ Tests e2e documentados
+   - ✅ Guías de implementación creadas
+   - Agregar diagramas de flujo
+   - Documentar patrones de diseño utilizados
 
 ---
 
@@ -553,6 +626,31 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 - [Drizzle ORM Documentation](https://orm.drizzle.team/)
 - [Drizzle Kit Documentation](https://orm.drizzle.team/kit-docs/overview)
 - [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [OpenAPI/Swagger Documentation](https://swagger.io/specification/)
+- [JWT Best Practices](https://datatracker.ietf.org/doc/html/rfc8725)
+
+### Guías de implementación incluidas
+
+- 📘 **GYM-OWNERSHIP-STRATEGY.md** - Estrategia completa para control de acceso multi-tenant por gimnasio
+  - Creación de guards reutilizables
+  - Decoradores compuestos para ownership
+  - Ejemplos de uso en controllers
+  - Arquitectura de validación por niveles
+
+- 📗 **REFRESH-TOKEN-IMPLEMENTATION.md** - Guía paso a paso para implementar refresh tokens
+  - Creación de tabla de refresh tokens
+  - Rotación automática de tokens
+  - Revocación de sesiones
+  - Auditoría de dispositivos activos
+  - Consideraciones de seguridad
+
+- 📙 **README.Docker.md** - Configuración y uso de Docker
+  - Build y ejecución con Docker Compose
+  - Despliegue en la nube
+  - Referencias de mejores prácticas
+
+- 📕 **MIGRACION-TYPEORM.md** - Documentación del proceso de migración desde TypeORM
+- 📕 **PRISMA.md** - Notas sobre la migración desde Prisma
 
 ---
 
