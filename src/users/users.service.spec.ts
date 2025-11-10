@@ -80,6 +80,21 @@ describe('UsersService', () => {
     updatedAt: new Date('2025-10-26T15:00:00.000Z'),
   };
 
+  // Versión sin password para las respuestas sanitizadas
+  const mockUserWithoutPassword = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    email: 'john.doe@example.com',
+    firstName: 'John',
+    lastName: 'Doe',
+    phone: '+34123456789',
+    dateOfBirth: new Date('1990-01-15T00:00:00.000Z'),
+    role: 'MEMBER',
+    isActive: true,
+    isDeleted: false,
+    createdAt: new Date('2025-10-26T15:00:00.000Z'),
+    updatedAt: new Date('2025-10-26T15:00:00.000Z'),
+  };
+
   const mockUserGym = {
     id: 'target-user-gym-id',
     userId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
@@ -163,7 +178,7 @@ describe('UsersService', () => {
         ...createUserDto,
         password: '$2b$10$hashedPassword',
       });
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual(mockUserWithoutPassword); // Sin password
     });
 
     it('should allow SUPER_ADMIN to create users', async () => {
@@ -173,7 +188,7 @@ describe('UsersService', () => {
 
       const result = await service.create(createUserDto, mockSuperAdmin);
 
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual(mockUserWithoutPassword); // Sin password
     });
 
     it('should throw ConflictException if email already exists', async () => {
@@ -249,7 +264,7 @@ describe('UsersService', () => {
           page: 1,
           lastPage: 1,
         },
-        data: users,
+        data: [mockUserWithoutPassword], // Sin password
       });
     });
 
@@ -276,13 +291,22 @@ describe('UsersService', () => {
           page: 1,
           lastPage: 3,
         },
-        data: users,
+        data: [
+          mockUserWithoutPassword,
+          {
+            ...mockUserWithoutPassword,
+            id: '3fa85f64-5717-4562-b3fc-2c963f66afb7',
+            email: 'jane.doe@example.com',
+          },
+        ], // Sin passwords
       });
       expect(mockDrizzle.$count).toHaveBeenCalled();
-      expect(mockDrizzle.query.users.findMany).toHaveBeenCalledWith({
-        limit: 10,
-        offset: 0,
-      });
+      expect(mockDrizzle.query.users.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          limit: 10,
+          offset: 0,
+        }),
+      );
     });
 
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
@@ -294,7 +318,7 @@ describe('UsersService', () => {
       ).rejects.toThrow(ForbiddenException);
       await expect(
         service.findAll(paginationDto, mockAuthUser),
-      ).rejects.toThrow('User does not have an active gym membership');
+      ).rejects.toThrow('You must be assigned to a gym to view users'); // Mensaje correcto
     });
 
     it('should return empty data when gym has no users', async () => {
@@ -327,7 +351,7 @@ describe('UsersService', () => {
       const result = await service.findOne(userId, mockAuthUser);
 
       expect(mockGetUserGym).toHaveBeenCalledWith(mockDrizzle, mockAuthUser.id);
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual(mockUserWithoutPassword); // Sin password
       expect(mockDrizzle.query.users.findFirst).toHaveBeenCalled();
     });
 
@@ -337,17 +361,18 @@ describe('UsersService', () => {
 
       const result = await service.findOne(userId, mockSuperAdmin);
 
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual(mockUserWithoutPassword); // Sin password
     });
 
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       mockGetUserGym.mockResolvedValue(null);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser); // User existe
 
       await expect(service.findOne(userId, mockAuthUser)).rejects.toThrow(
         ForbiddenException,
       );
       await expect(service.findOne(userId, mockAuthUser)).rejects.toThrow(
-        'User does not have an active gym membership',
+        'You must be assigned to a gym to view users', // Mensaje correcto
       );
     });
 
@@ -427,7 +452,10 @@ describe('UsersService', () => {
       const result = await service.update(userId, updateUserDto, mockAuthUser);
 
       expect(mockGetUserGym).toHaveBeenCalledWith(mockDrizzle, mockAuthUser.id);
-      expect(result).toEqual(updatedUser);
+      expect(result).toEqual({
+        ...mockUserWithoutPassword,
+        firstName: 'Johnny',
+      }); // Sin password
       expect(mockDrizzle.update).toHaveBeenCalled();
       expect(mockDrizzle.set).toHaveBeenCalledWith(updateUserDto);
       expect(mockDrizzle.where).toHaveBeenCalled();
@@ -448,7 +476,10 @@ describe('UsersService', () => {
         mockSuperAdmin,
       );
 
-      expect(result).toEqual(updatedUser);
+      expect(result).toEqual({
+        ...mockUserWithoutPassword,
+        firstName: 'Johnny',
+      }); // Sin password
     });
 
     it('should hash password when updating password', async () => {
@@ -486,20 +517,21 @@ describe('UsersService', () => {
 
       const result = await service.update(userId, updateUserDto, mockAuthUser);
 
-      expect(result).toEqual(updatedUser);
+      expect(result).toEqual(mockUserWithoutPassword); // Sin password
     });
 
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       const updateUserDto = { firstName: 'Updated' };
 
       mockGetUserGym.mockResolvedValue(null);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser); // User existe
 
       await expect(
         service.update(userId, updateUserDto, mockAuthUser),
       ).rejects.toThrow(ForbiddenException);
       await expect(
         service.update(userId, updateUserDto, mockAuthUser),
-      ).rejects.toThrow('User does not have an active gym membership');
+      ).rejects.toThrow('You must be assigned to a gym to update users'); // Mensaje correcto
     });
 
     it('should throw ForbiddenException if non-SUPER_ADMIN tries to update user from different gym', async () => {
@@ -581,7 +613,9 @@ describe('UsersService', () => {
       const result = await service.remove(userId, mockAuthUser);
 
       expect(mockGetUserGym).toHaveBeenCalledWith(mockDrizzle, mockAuthUser.id);
-      expect(result).toEqual(deletedUser);
+      expect(result).toEqual({
+        message: `User ${mockUser.email} deleted successfully`,
+      });
       expect(mockDrizzle.update).toHaveBeenCalled();
       expect(mockDrizzle.set).toHaveBeenCalledWith({
         isActive: false,
@@ -600,17 +634,20 @@ describe('UsersService', () => {
 
       const result = await service.remove(userId, mockSuperAdmin);
 
-      expect(result).toEqual(deletedUser);
+      expect(result).toEqual({
+        message: `User ${mockUser.email} deleted successfully`,
+      });
     });
 
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       mockGetUserGym.mockResolvedValue(null);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser); // User existe (sin Once para ambas llamadas)
 
       await expect(service.remove(userId, mockAuthUser)).rejects.toThrow(
         ForbiddenException,
       );
       await expect(service.remove(userId, mockAuthUser)).rejects.toThrow(
-        'User does not have an active gym membership',
+        'You must be assigned to a gym to delete users',
       );
     });
 

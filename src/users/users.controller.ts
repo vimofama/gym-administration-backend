@@ -27,6 +27,7 @@ import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from './entities/user.entity';
 
 @ApiTags('Users')
+@ApiBearerAuth()
 @Auth()
 @Controller('users')
 export class UsersController {

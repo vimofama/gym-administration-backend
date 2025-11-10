@@ -24,21 +24,23 @@ import {
   ApiNotFoundResponse,
   ApiParam,
   ApiBody,
+  ApiBearerAuth,
   getSchemaPath,
 } from '@nestjs/swagger';
 import { Auth, GetUser } from '@/auth/decorators';
 import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
-@Controller('classes')
-@Auth()
 @ApiTags('Classes')
+@ApiBearerAuth()
+@Auth()
+@Controller('classes')
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Post()
-  @Auth(ValidRoles.coach, ValidRoles.admin)
-  @ApiOperation({ summary: 'Crear una clase' })
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
+  @ApiOperation({ summary: 'Crear una nueva clase' })
   @ApiBody({ type: CreateClassDto })
   @ApiCreatedResponse({
     description: 'Clase creada',
@@ -138,7 +140,7 @@ export class ClassesController {
   }
 
   @Patch(':id')
-  @Auth(ValidRoles.coach, ValidRoles.admin)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({ summary: 'Actualizar una clase' })
   @ApiParam({
     name: 'id',
@@ -165,8 +167,8 @@ export class ClassesController {
   }
 
   @Delete(':id')
-  @Auth(ValidRoles.coach, ValidRoles.admin)
-  @ApiOperation({ summary: 'Eliminar una clase (soft delete)' })
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
+  @ApiOperation({ summary: 'Eliminar (soft delete) una clase' })
   @ApiParam({
     name: 'id',
     description: 'UUID de la clase',

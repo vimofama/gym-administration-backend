@@ -180,7 +180,9 @@ describe('UserGymsService', () => {
       ).rejects.toThrow(ForbiddenException);
       await expect(
         service.create(createUserGymDto, mockAuthUser),
-      ).rejects.toThrow('User does not have an active gym membership');
+      ).rejects.toThrow(
+        'You must be assigned to a gym to create user-gym relationships',
+      );
       expect(mockDrizzle.insert).not.toHaveBeenCalled();
     });
 
@@ -314,7 +316,9 @@ describe('UserGymsService', () => {
       ).rejects.toThrow(ForbiddenException);
       await expect(
         service.findAll(paginationDto, mockAuthUser),
-      ).rejects.toThrow('User does not have an active gym membership');
+      ).rejects.toThrow(
+        'You must be assigned to a gym to view user-gym relationships',
+      );
     });
 
     it('should handle default pagination values', async () => {
@@ -390,12 +394,13 @@ describe('UserGymsService', () => {
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
       jest.spyOn(checkGymOwnershipUtil, 'getUserGym').mockResolvedValue(null);
+      mockDrizzle.query.userGyms.findFirst.mockResolvedValue(mockUserGym); // UserGym existe
 
       await expect(service.findOne(userGymId, mockAuthUser)).rejects.toThrow(
         ForbiddenException,
       );
       await expect(service.findOne(userGymId, mockAuthUser)).rejects.toThrow(
-        'User does not have an active gym membership',
+        'You must be assigned to a gym to view user-gym relationships',
       );
     });
 
@@ -509,13 +514,16 @@ describe('UserGymsService', () => {
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       const updateUserGymDto = { membershipType: 'annual' };
       jest.spyOn(checkGymOwnershipUtil, 'getUserGym').mockResolvedValue(null);
+      mockDrizzle.query.userGyms.findFirst.mockResolvedValue(mockUserGym); // UserGym existe
 
       await expect(
         service.update(userGymId, updateUserGymDto, mockAuthUser),
       ).rejects.toThrow(ForbiddenException);
       await expect(
         service.update(userGymId, updateUserGymDto, mockAuthUser),
-      ).rejects.toThrow('User does not have an active gym membership');
+      ).rejects.toThrow(
+        'You must be assigned to a gym to update user-gym relationships',
+      );
     });
 
     it('should throw ForbiddenException if non-SUPER_ADMIN tries to update user-gym from different gym', async () => {
@@ -630,12 +638,13 @@ describe('UserGymsService', () => {
     it('should throw ForbiddenException if user does not have active gym membership', async () => {
       const userGymId = '5fa85f64-5717-4562-b3fc-2c963f66afa8';
       jest.spyOn(checkGymOwnershipUtil, 'getUserGym').mockResolvedValue(null);
+      mockDrizzle.query.userGyms.findFirst.mockResolvedValue(mockUserGym); // UserGym existe
 
       await expect(service.remove(userGymId, mockAuthUser)).rejects.toThrow(
         ForbiddenException,
       );
       await expect(service.remove(userGymId, mockAuthUser)).rejects.toThrow(
-        'User does not have an active gym membership',
+        'You must be assigned to a gym to remove user-gym relationships',
       );
     });
 

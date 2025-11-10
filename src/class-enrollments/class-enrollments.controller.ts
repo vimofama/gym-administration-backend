@@ -15,15 +15,18 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ClassEnrollmentsService } from './class-enrollments.service';
 import { CreateClassEnrollmentDto } from './dto/create-class-enrollment.dto';
 import { UpdateClassEnrollmentDto } from './dto/update-class-enrollment.dto';
 import { PaginationDto } from '@/common';
 import { Auth, GetUser } from '@/auth/decorators';
+import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
 @ApiTags('Class Enrollments')
+@ApiBearerAuth()
 @Auth()
 @Controller('class-enrollments')
 export class ClassEnrollmentsController {
@@ -339,6 +342,7 @@ export class ClassEnrollmentsController {
   }
 
   @Patch(':id')
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({
     summary: 'Actualizar una inscripción',
     description:
@@ -428,6 +432,7 @@ export class ClassEnrollmentsController {
   }
 
   @Delete(':id')
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
   @ApiOperation({
     summary: 'Eliminar una inscripción (soft delete)',
     description:

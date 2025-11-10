@@ -23,6 +23,7 @@ import {
   ApiForbiddenResponse,
   ApiParam,
   ApiBody,
+  ApiBearerAuth,
   getSchemaPath,
   ApiInternalServerErrorResponse,
 } from '@nestjs/swagger';
@@ -30,9 +31,10 @@ import { Auth, GetUser } from '@/auth/decorators';
 import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
-@Controller('user-gyms')
-@Auth()
 @ApiTags('User-Gyms')
+@ApiBearerAuth()
+@Auth()
+@Controller('user-gyms')
 export class UserGymsController {
   constructor(private readonly userGymsService: UserGymsService) {}
 
