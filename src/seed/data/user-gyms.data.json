@@ -1,0 +1,44 @@
+[
+  {
+    "userEmail": "coach1@crossfit.com",
+    "gymName": "CrossFit Downtown",
+    "membershipType": "Coach Membership",
+    "membershipStatus": "ACTIVE",
+    "role": "COACH"
+  },
+  {
+    "userEmail": "coach2@crossfit.com",
+    "gymName": "CrossFit West Side",
+    "membershipType": "Coach Membership",
+    "membershipStatus": "ACTIVE",
+    "role": "COACH"
+  },
+  {
+    "userEmail": "member1@crossfit.com",
+    "gymName": "CrossFit Downtown",
+    "membershipType": "Monthly Unlimited",
+    "membershipStatus": "ACTIVE",
+    "role": "MEMBER"
+  },
+  {
+    "userEmail": "member2@crossfit.com",
+    "gymName": "CrossFit Downtown",
+    "membershipType": "3x per Week",
+    "membershipStatus": "ACTIVE",
+    "role": "MEMBER"
+  },
+  {
+    "userEmail": "member3@crossfit.com",
+    "gymName": "CrossFit West Side",
+    "membershipType": "Monthly Unlimited",
+    "membershipStatus": "ACTIVE",
+    "role": "MEMBER"
+  },
+  {
+    "userEmail": "admin.gym2@crossfit.com",
+    "gymName": "CrossFit Elite",
+    "membershipType": "Admin Access",
+    "membershipStatus": "ACTIVE",
+    "role": "ADMIN"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "className": "WOD - Morning Fundamentals",
+    "userEmail": "member1@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "WOD - Morning Fundamentals",
+    "userEmail": "member2@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "HIIT - High Intensity",
+    "userEmail": "member1@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "Olympic Lifting",
+    "userEmail": "member3@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "CrossFit Basics",
+    "userEmail": "member3@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "Saturday Chipper",
+    "userEmail": "member1@crossfit.com",
+    "status": "ENROLLED"
+  },
+  {
+    "className": "Saturday Chipper",
+    "userEmail": "member2@crossfit.com",
+    "status": "ENROLLED"
+  }
+]

@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { DrizzleModule } from './drizzle/drizzle.module';
 import { UserGymsModule } from './user-gyms/user-gyms.module';
 import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.module';
+import { SeedModule } from './seed/seed.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.mo
     AuthModule,
     UserGymsModule,
     ClassEnrollmentsModule,
+    SeedModule,
   ],
   controllers: [],
   providers: [],

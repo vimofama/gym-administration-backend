@@ -1,0 +1,62 @@
+[
+  {
+    "name": "WOD - Morning Fundamentals",
+    "description": "Basic CrossFit movements focusing on proper form and technique. Perfect for beginners.",
+    "gymName": "CrossFit Downtown",
+    "instructorEmail": "coach1@crossfit.com",
+    "capacity": 15,
+    "duration": 60,
+    "difficulty": "Beginner",
+    "daysFromNow": 1,
+    "startTime": "06:00",
+    "endTime": "07:00"
+  },
+  {
+    "name": "HIIT - High Intensity",
+    "description": "Advanced high-intensity interval training. Cardio-focused with bodyweight movements.",
+    "gymName": "CrossFit Downtown",
+    "instructorEmail": "coach1@crossfit.com",
+    "capacity": 12,
+    "duration": 45,
+    "difficulty": "Advanced",
+    "daysFromNow": 1,
+    "startTime": "18:00",
+    "endTime": "18:45"
+  },
+  {
+    "name": "Olympic Lifting",
+    "description": "Technical session focusing on snatch and clean & jerk progressions.",
+    "gymName": "CrossFit West Side",
+    "instructorEmail": "coach2@crossfit.com",
+    "capacity": 10,
+    "duration": 90,
+    "difficulty": "Intermediate",
+    "daysFromNow": 2,
+    "startTime": "10:00",
+    "endTime": "11:30"
+  },
+  {
+    "name": "CrossFit Basics",
+    "description": "Introduction to CrossFit methodology and core movements.",
+    "gymName": "CrossFit West Side",
+    "instructorEmail": "coach2@crossfit.com",
+    "capacity": 20,
+    "duration": 60,
+    "difficulty": "Beginner",
+    "daysFromNow": 2,
+    "startTime": "17:00",
+    "endTime": "18:00"
+  },
+  {
+    "name": "Saturday Chipper",
+    "description": "Long, challenging workout with multiple movements. Community atmosphere.",
+    "gymName": "CrossFit Downtown",
+    "instructorEmail": "coach1@crossfit.com",
+    "capacity": 25,
+    "duration": 75,
+    "difficulty": "Intermediate",
+    "daysFromNow": 5,
+    "startTime": "09:00",
+    "endTime": "10:15"
+  }
+]

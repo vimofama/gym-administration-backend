@@ -1,0 +1,65 @@
+[
+  {
+    "email": "admin@crossfit.com",
+    "password": "Admin123!",
+    "firstName": "John",
+    "lastName": "Admin",
+    "phone": "+1-555-0100",
+    "dateOfBirth": "1985-05-15",
+    "role": "SUPER_ADMIN"
+  },
+  {
+    "email": "coach1@crossfit.com",
+    "password": "Coach123!",
+    "firstName": "Sarah",
+    "lastName": "Johnson",
+    "phone": "+1-555-0101",
+    "dateOfBirth": "1990-08-22",
+    "role": "COACH"
+  },
+  {
+    "email": "coach2@crossfit.com",
+    "password": "Coach123!",
+    "firstName": "Mike",
+    "lastName": "Wilson",
+    "phone": "+1-555-0102",
+    "dateOfBirth": "1988-03-10",
+    "role": "COACH"
+  },
+  {
+    "email": "member1@crossfit.com",
+    "password": "Member123!",
+    "firstName": "Emma",
+    "lastName": "Davis",
+    "phone": "+1-555-0103",
+    "dateOfBirth": "1995-12-05",
+    "role": "MEMBER"
+  },
+  {
+    "email": "member2@crossfit.com",
+    "password": "Member123!",
+    "firstName": "James",
+    "lastName": "Martinez",
+    "phone": "+1-555-0104",
+    "dateOfBirth": "1992-07-18",
+    "role": "MEMBER"
+  },
+  {
+    "email": "member3@crossfit.com",
+    "password": "Member123!",
+    "firstName": "Olivia",
+    "lastName": "Garcia",
+    "phone": "+1-555-0105",
+    "dateOfBirth": "1993-11-30",
+    "role": "MEMBER"
+  },
+  {
+    "email": "admin.gym2@crossfit.com",
+    "password": "Admin123!",
+    "firstName": "Robert",
+    "lastName": "Brown",
+    "phone": "+1-555-0106",
+    "dateOfBirth": "1987-04-25",
+    "role": "ADMIN"
+  }
+]

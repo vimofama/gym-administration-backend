@@ -1,0 +1,35 @@
+[
+  {
+    "name": "CrossFit Downtown",
+    "description": "Premier CrossFit facility in the heart of downtown. Features state-of-the-art equipment, experienced coaches, and a supportive community.",
+    "address": "123 Main Street",
+    "city": "New York",
+    "state": "NY",
+    "country": "USA",
+    "zipCode": "10001",
+    "phone": "+1-555-0200",
+    "email": "info@crossfitdowntown.com"
+  },
+  {
+    "name": "CrossFit West Side",
+    "description": "Family-friendly CrossFit gym offering classes for all fitness levels. Specializing in functional fitness and Olympic weightlifting.",
+    "address": "456 West Avenue",
+    "city": "Los Angeles",
+    "state": "CA",
+    "country": "USA",
+    "zipCode": "90001",
+    "phone": "+1-555-0201",
+    "email": "contact@crossfitwestside.com"
+  },
+  {
+    "name": "CrossFit Elite",
+    "description": "High-performance training center for athletes and fitness enthusiasts. Specialized programs and personalized coaching.",
+    "address": "789 North Boulevard",
+    "city": "Chicago",
+    "state": "IL",
+    "country": "USA",
+    "zipCode": "60601",
+    "phone": "+1-555-0202",
+    "email": "hello@crossfitelite.com"
+  }
+]
