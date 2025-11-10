@@ -21,7 +21,7 @@ import {
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { PaginationDto } from '@/common';
+import { FilterUserDto } from './dto/filter-user.dto';
 import { Auth, GetUser } from '@/auth/decorators';
 import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from './entities/user.entity';
@@ -118,13 +118,12 @@ export class UsersController {
   }
 
   @Get()
-  @Auth(ValidRoles.admin, ValidRoles.super_admin)
   @ApiOperation({
     summary: 'Obtener todos los usuarios',
     description:
       'Lista todos los usuarios con paginación. No retorna contraseñas. ' +
       'Solo incluye usuarios activos (isActive=true, isDeleted=false). ' +
-      'Los ADMIN solo ven usuarios de su gimnasio, SUPER_ADMIN ve todos.',
+      'Los usuarios autenticados ven usuarios de su gimnasio, SUPER_ADMIN ve todos.',
   })
   @ApiQuery({
     name: 'page',
@@ -180,8 +179,8 @@ export class UsersController {
     status: 500,
     description: 'Error interno del servidor.',
   })
-  findAll(@Query() paginationDto: PaginationDto, @GetUser() user: UserEntity) {
-    return this.usersService.findAll(paginationDto, user);
+  findAll(@Query() filterDto: FilterUserDto, @GetUser() user: UserEntity) {
+    return this.usersService.findAll(filterDto, user);
   }
 
   @Get(':id')

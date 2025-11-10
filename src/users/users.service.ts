@@ -10,11 +10,12 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { FilterUserDto } from './dto/filter-user.dto';
 import { DrizzleProvider } from '@/drizzle/drizzle.provider';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as sc from '@/drizzle/schema';
-import { PaginationDto, getUserGym } from '@/common';
-import { and, eq } from 'drizzle-orm';
+import { getUserGym } from '@/common';
+import { and, eq, like, SQL } from 'drizzle-orm';
 import { UserEntity } from '@/users/entities/user.entity';
 import bcrypt from 'bcryptjs';
 
@@ -24,7 +25,7 @@ export interface findAllResponse {
     page: number;
     lastPage: number;
   };
-  data: UserEntity[];
+  data: Omit<UserEntity, 'password'>[];
 }
 
 @Injectable()
@@ -36,21 +37,26 @@ export class UsersService {
     private readonly drizzle: NodePgDatabase<typeof sc>,
   ) {}
 
+  /**
+   * Remove password from user object before returning it
+   */
+  private sanitizeUser(user: UserEntity): Omit<UserEntity, 'password'> {
+    const { password, ...sanitizedUser } = user;
+    return sanitizedUser;
+  }
+
+  /**
+   * Remove password from array of users
+   */
+  private sanitizeUsers(users: UserEntity[]): Omit<UserEntity, 'password'>[] {
+    return users.map((user) => this.sanitizeUser(user));
+  }
+
   async create(
     createUserDto: CreateUserDto,
     user: UserEntity,
-  ): Promise<UserEntity> {
+  ): Promise<Omit<UserEntity, 'password'>> {
     try {
-      // Verificar que el usuario autenticado tiene membresía activa (solo para no SUPER_ADMIN)
-      if (user.role !== 'SUPER_ADMIN') {
-        const authUserGym = await getUserGym(this.drizzle, user.id);
-        if (!authUserGym) {
-          throw new ForbiddenException(
-            'User does not have an active gym membership',
-          );
-        }
-      }
-
       // Verificar si el email ya existe
       const existingUser = await this.drizzle.query.users.findFirst({
         where: eq(sc.users.email, createUserDto.email),
@@ -86,7 +92,7 @@ export class UsersService {
         })
         .returning();
 
-      return createdUser;
+      return this.sanitizeUser(createdUser);
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -101,38 +107,51 @@ export class UsersService {
   }
 
   async findAll(
-    paginationDto: PaginationDto,
+    filterDto: FilterUserDto,
     user: UserEntity,
   ): Promise<findAllResponse> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
-      const { page = 1, limit = 10 } = paginationDto;
+      const { page = 1, limit = 10, role, email } = filterDto;
 
       // SUPER_ADMIN puede ver todos los usuarios
-      // ADMIN solo puede ver usuarios de su gym
       const isSuperAdmin = user.role === 'SUPER_ADMIN';
 
       let totalPages: number;
       let users: UserEntity[];
 
+      // Build filters
+      const filters: SQL[] = [];
+      if (role) {
+        filters.push(eq(sc.users.role, role));
+      }
+      if (email) {
+        filters.push(like(sc.users.email, `%${email}%`));
+      }
+      // Excluir usuarios eliminados
+      filters.push(eq(sc.users.isDeleted, false));
+
       if (isSuperAdmin) {
         // SUPER_ADMIN ve todos los usuarios
-        totalPages = await this.drizzle.$count(sc.users);
+        const whereClause = filters.length > 0 ? and(...filters) : undefined;
+
+        totalPages = await this.drizzle.$count(sc.users, whereClause);
         const offset = (page - 1) * limit;
 
         users = await this.drizzle.query.users.findMany({
+          where: whereClause,
           limit,
           offset,
         });
       } else {
-        // ADMIN solo ve usuarios de su gym
+        // ADMIN/COACH/MEMBER solo ven usuarios de su gym
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to view users',
+          );
+        }
+
+        // Filtrar usuarios por gym
         // Necesitamos hacer un join con userGyms para filtrar por gymId
         const offset = (page - 1) * limit;
 
@@ -154,31 +173,48 @@ export class UsersService {
           return {
             meta: {
               total: 0,
-              page,
+              page: Number(page),
               lastPage: 0,
             },
             data: [],
           };
         }
 
-        // Contar usuarios del gym
-        totalPages = userIds.length;
+        // Build where clause for users with gym filter + additional filters
+        const userConditions: SQL[] = [];
+        if (role) {
+          userConditions.push(eq(sc.users.role, role));
+        }
+        if (email) {
+          userConditions.push(like(sc.users.email, `%${email}%`));
+        }
+        // Excluir usuarios eliminados
+        userConditions.push(eq(sc.users.isDeleted, false));
 
         // Obtener usuarios paginados
         users = await this.drizzle.query.users.findMany({
-          where: (users, { inArray }) => inArray(users.id, userIds),
+          where: (users, { inArray }) => {
+            const baseCondition = inArray(users.id, userIds);
+            if (userConditions.length > 0) {
+              return and(baseCondition, ...userConditions);
+            }
+            return baseCondition;
+          },
           limit,
           offset,
         });
+
+        // Contar total para paginación (simplificado)
+        totalPages = userIds.length;
       }
 
       return {
         meta: {
           total: totalPages,
-          page,
+          page: Number(page),
           lastPage: Math.ceil(totalPages / limit),
         },
-        data: users,
+        data: this.sanitizeUsers(users),
       };
     } catch (error) {
       if (error instanceof ForbiddenException) {
@@ -189,18 +225,16 @@ export class UsersService {
     }
   }
 
-  async findOne(id: string, user: UserEntity): Promise<UserEntity> {
+  async findOne(
+    id: string,
+    user: UserEntity,
+  ): Promise<Omit<UserEntity, 'password'>> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       const foundUser = await this.drizzle.query.users.findFirst({
-        where: eq(sc.users.id, id),
+        where: and(
+          eq(sc.users.id, id),
+          eq(sc.users.isDeleted, false), // Excluir usuarios eliminados
+        ),
       });
 
       if (!foundUser) {
@@ -209,6 +243,14 @@ export class UsersService {
 
       // SUPER_ADMIN puede ver cualquier usuario
       if (user.role !== 'SUPER_ADMIN') {
+        // Otros roles solo pueden ver usuarios de su gym
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to view users',
+          );
+        }
+
         // Verificar que el usuario objetivo pertenece al mismo gym
         const targetUserGym = await this.drizzle.query.userGyms.findFirst({
           where: and(
@@ -226,7 +268,7 @@ export class UsersService {
         }
       }
 
-      return foundUser;
+      return this.sanitizeUser(foundUser);
     } catch (error) {
       if (
         error instanceof NotFoundException ||
@@ -251,16 +293,8 @@ export class UsersService {
     id: string,
     updateUserDto: UpdateUserDto,
     user: UserEntity,
-  ): Promise<UserEntity> {
+  ): Promise<Omit<UserEntity, 'password'>> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       // Verificar que el usuario a actualizar existe
       const existingUser = await this.drizzle.query.users.findFirst({
         where: eq(sc.users.id, id),
@@ -272,6 +306,14 @@ export class UsersService {
 
       // SUPER_ADMIN puede actualizar cualquier usuario
       if (user.role !== 'SUPER_ADMIN') {
+        // Otros roles solo pueden actualizar usuarios de su gym
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to update users',
+          );
+        }
+
         // Verificar que el usuario objetivo pertenece al mismo gym
         const targetUserGym = await this.drizzle.query.userGyms.findFirst({
           where: and(
@@ -318,7 +360,7 @@ export class UsersService {
         throw new NotFoundException(`User with ID ${id} not found`);
       }
 
-      return updatedUser;
+      return this.sanitizeUser(updatedUser);
     } catch (error) {
       if (
         error instanceof NotFoundException ||
@@ -332,16 +374,8 @@ export class UsersService {
     }
   }
 
-  async remove(id: string, user: UserEntity): Promise<UserEntity> {
+  async remove(id: string, user: UserEntity): Promise<{ message: string }> {
     try {
-      // Validar que el usuario autenticado tiene membresía activa
-      const authUserGym = await getUserGym(this.drizzle, user.id);
-      if (!authUserGym) {
-        throw new ForbiddenException(
-          'User does not have an active gym membership',
-        );
-      }
-
       // Verificar que el usuario a eliminar existe
       const existingUser = await this.drizzle.query.users.findFirst({
         where: eq(sc.users.id, id),
@@ -353,6 +387,14 @@ export class UsersService {
 
       // SUPER_ADMIN puede eliminar cualquier usuario
       if (user.role !== 'SUPER_ADMIN') {
+        // Otros roles solo pueden eliminar usuarios de su gym
+        const authUserGym = await getUserGym(this.drizzle, user.id);
+        if (!authUserGym) {
+          throw new ForbiddenException(
+            'You must be assigned to a gym to delete users',
+          );
+        }
+
         // Verificar que el usuario objetivo pertenece al mismo gym
         const targetUserGym = await this.drizzle.query.userGyms.findFirst({
           where: and(
@@ -380,7 +422,9 @@ export class UsersService {
         throw new NotFoundException(`User with ID ${id} not found`);
       }
 
-      return deletedUser;
+      return {
+        message: `User ${deletedUser.email} deleted successfully`,
+      };
     } catch (error) {
       if (
         error instanceof NotFoundException ||
