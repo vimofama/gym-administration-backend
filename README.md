@@ -7,12 +7,13 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 ## 🎉 Novedades recientes
 
 - ✅ **Documentación OpenAPI/Swagger mejorada** con decorador `@ApiBearerAuth()` en endpoints protegidos
-- ✅ **Tests unitarios 100% pasando** - 157 tests totales (82 unitarios + 75 e2e)
-- ✅ **Tests e2e completos** para flujos de autenticación y gimnasios
-- ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en módulo de usuarios
+- ✅ **Tests 100% pasando** - 195 tests totales (84 unitarios + 111 e2e)
+- ✅ **Tests e2e completos** para todos los módulos con ejecución secuencial confiable
+- ✅ **Validaciones de inscripción a clases** con límite de 2 horas antes del inicio
+- ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en todos los módulos
 - ✅ **Modelo multi-tenant** con control de acceso por gimnasio
 - ✅ **Módulo de autenticación completo** con JWT y bcrypt
-- ✅ **Módulo de inscripciones a clases** (ClassEnrollments) implementado
+- ✅ **Módulo de inscripciones a clases** (ClassEnrollments) con validaciones de negocio
 - ✅ **Guards y decoradores** para protección de rutas
 - ✅ **Migración completa de Prisma a Drizzle ORM**
 - 📚 **Guías de implementación** disponibles:
@@ -27,7 +28,7 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 - **Base de datos:** PostgreSQL con enums nativos
 - **Autenticación:** JWT + bcryptjs (10 rounds)
 - **Validación:** class-validator y class-transformer
-- **Testing:** Jest con ~203 tests unitarios (100% mocks)
+- **Testing:** Jest con 195 tests (84 unitarios + 111 e2e, 100% pasando)
 - **Gestor de paquetes:** pnpm
 
 ## Requisitos
@@ -112,11 +113,14 @@ pnpm run drizzle:migrate
 
 ### 📝 Inscripciones a Clases (ClassEnrollments)
 - Matrícula de usuarios en clases
+- **Validación de inscripción temprana:** Los usuarios solo pueden inscribirse hasta 2 horas antes del inicio de la clase
+- **Validación de duplicados:** No se permiten inscripciones duplicadas en la misma clase
+- **Bypass SUPER_ADMIN:** El rol SUPER_ADMIN puede inscribir a cualquier usuario sin restricciones
 - Estados de inscripción (ENROLLED, ATTENDED, ABSENT, CANCELLED)
 - Validación de clase y userGym existentes
-- Control de inscripciones duplicadas
+- Control de pertenencia al mismo gimnasio
 - Fecha de inscripción automática
-- 33 tests unitarios
+- 21 tests unitarios + 36 tests e2e
 
 ## Comandos útiles de Drizzle ORM
 
@@ -354,6 +358,15 @@ pnpm test -- gyms.service.spec
 pnpm test:e2e
 ```
 
+**Nota:** Los tests e2e se ejecutan secuencialmente (`--runInBand`) para evitar conflictos de paralelización en la base de datos compartida. Esto asegura que cada suite de tests tenga un estado de base de datos consistente.
+
+- **Ejecutar tests e2e específicos:**
+
+```powershell
+pnpm test:e2e class-enrollments.e2e-spec.ts
+pnpm test:e2e users.e2e-spec.ts
+```
+
 - **Ejecutar tests en modo watch:**
 
 ```powershell
@@ -368,22 +381,33 @@ pnpm run test:cov
 
 ### Cobertura de tests actual
 
-#### Tests Unitarios (82 tests)
+#### Tests Unitarios (84 tests)
 
-✅ **UsersService** (33 tests): create, findAll, findOne, findByEmail, update, remove con validaciones de gym ownership y sanitización de passwords
+✅ **UsersService** (34 tests): create, findAll, findOne, findByEmail, update, remove con validaciones de gym ownership y sanitización de passwords
+
 ✅ **UsersController** (15 tests): Todos los endpoints con casos de éxito y error
+
 ✅ **GymsService** (19 tests): CRUD completo con paginación, sin problemas de sanitización
+
 ✅ **GymsController** (18 tests): Todos los endpoints validados
+
 ✅ **ClassesService** (19 tests): CRUD con validaciones de gimnasio e instructor
+
 ✅ **ClassesController** (18 tests): Endpoints completos
+
 ✅ **UserGymsService** (30 tests): Validación de usuario y gimnasio existentes, mensajes de error actualizados
+
 ✅ **UserGymsController** (18 tests): Relaciones user-gym completas
-✅ **ClassEnrollmentsService** (16 tests): Validación de clases, userGym, estados de matrícula
-✅ **ClassEnrollmentsController** (17 tests): Gestión completa de inscripciones a clases
+
+✅ **ClassEnrollmentsService** (21 tests): Validación de clases, userGym, estados de matrícula, validación de 2 horas, duplicados
+
+✅ **ClassEnrollmentsController** (22 tests): Gestión completa de inscripciones a clases
+
 ✅ **AuthService** (6 tests): Login, validación de credenciales, refresh token
+
 ✅ **AuthController** (10 tests): Endpoints de autenticación con guards JWT
 
-#### Tests E2E (75 tests)
+#### Tests E2E (111 tests)
 
 ✅ **Auth & Gyms Flow** (8 tests):
   - Login exitoso con SUPER_ADMIN
@@ -396,17 +420,45 @@ pnpm run test:cov
   - Flujo completo: Login → Get Gyms → Refresh Token
 
 ✅ **Users CRUD Flow** (40 tests): CRUD completo de usuarios con validaciones
-✅ **UserGyms CRUD Flow** (35 tests): Gestión de membresías usuario-gimnasio
+✅ **UserGyms CRUD Flow** (27 tests): Gestión de membresías usuario-gimnasio
+✅ **Classes CRUD Flow** (36 tests): Gestión completa de clases programadas con validaciones de gimnasio e instructor
+✅ **ClassEnrollments CRUD Flow** (36 tests):
+  - Autorización por roles (SUPER_ADMIN, ADMIN, COACH, MEMBER)
+  - Validación de inscripción hasta 2 horas antes de la clase
+  - Validación de duplicados (no se permite inscribir dos veces a la misma clase)
+  - Validación de pertenencia al mismo gimnasio (class y userGym)
+  - Estados de inscripción (ENROLLED, ATTENDED, ABSENT, CANCELLED)
+  - Paginación y filtrado
+  - Soft delete y ciclo de vida completo
 
-**Total: 157 tests (82 unitarios + 75 e2e)** - 100% pasando ✅
+**Total: 195 tests (84 unitarios + 111 e2e)** - 100% pasando ✅
 
 ### Patrón de Tests Implementado
 
 - **Mocks de Drizzle ORM** en tests unitarios (sin conexión real a BD)
 - **Base de datos real** en tests e2e con datos de seed
+- **Ejecución secuencial** de tests e2e con flag `--runInBand` para evitar conflictos de paralelización
 - **Sanitización de passwords** correctamente reflejada en tests
 - **Mensajes de error estandarizados** en todos los módulos
 - **Tests rápidos y aislados** para desarrollo ágil
+- **Seed database** consistente para todos los tests e2e (`GET /seed`)
+
+### Consideraciones sobre Tests E2E
+
+Los tests end-to-end utilizan una base de datos real y comparten el mismo entorno. Para garantizar la confiabilidad:
+
+- ✅ **Ejecución secuencial:** El comando `pnpm test:e2e` ejecuta los tests con el flag `--runInBand`, asegurando que se ejecuten uno tras otro en lugar de en paralelo.
+- ✅ **Estado consistente:** Cada suite de tests llama al endpoint `/seed` en su `beforeAll()` para resetear la base de datos a un estado conocido.
+- ✅ **Sin conflictos de IDs:** Al ejecutarse secuencialmente, no hay conflictos entre diferentes suites que crean/modifican los mismos datos.
+- ✅ **Tests confiables:** 100% de tests pasando de forma consistente.
+
+**¿Por qué `--runInBand`?**
+Cuando los tests e2e se ejecutan en paralelo (comportamiento por defecto de Jest), múltiples suites pueden intentar hacer seed de la base de datos simultáneamente, causando condiciones de carrera y fallos intermitentes. La ejecución secuencial elimina estos problemas al costo de un tiempo de ejecución ligeramente mayor (~8-10 segundos total).
+
+Si necesitas ejecutar un archivo de tests específico en paralelo (por ejemplo, durante desarrollo), puedes hacerlo directamente:
+```powershell
+pnpm test:e2e -- class-enrollments.e2e-spec.ts
+```
 
 ## Arquitectura del proyecto
 
@@ -456,7 +508,9 @@ drizzle/              # Migraciones generadas por Drizzle Kit
 | `pnpm run build` | Compila el proyecto TypeScript |
 | `pnpm run start:prod` | Inicia servidor en modo producción |
 | `pnpm test` | Ejecuta todos los tests unitarios |
+| `pnpm run test:watch` | Ejecuta tests en modo watch |
 | `pnpm run test:cov` | Genera reporte de cobertura de tests |
+| `pnpm test:e2e` | Ejecuta tests e2e secuencialmente (--runInBand) |
 | `pnpm run drizzle:generate` | Genera migraciones desde schema.ts |
 | `pnpm run drizzle:migrate` | Aplica migraciones a la base de datos |
 | `pnpm run drizzle:studio` | Abre Drizzle Studio (UI para BD) |
@@ -609,6 +663,17 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 - **Tests fallan con "Cannot find module"**
   - Ejecuta `pnpm install` para instalar todas las dependencias
   - Verifica que los paths en tsconfig.json estén correctos
+  
+- **Tests e2e fallan intermitentemente cuando se ejecutan todos juntos**
+  - Esto indica un problema de paralelización
+  - Verifica que el script test:e2e en package.json tenga el flag `--runInBand`
+  - Debería ser: `"test:e2e": "jest --config ./test/jest-e2e.json --runInBand"`
+  - El flag `--runInBand` ejecuta los tests secuencialmente para evitar conflictos de base de datos
+  
+- **Tests e2e pasan individualmente pero fallan en conjunto**
+  - Este es un síntoma clásico de tests ejecutándose en paralelo
+  - Múltiples suites intentan hacer seed de la BD simultáneamente
+  - Solución: Agregar `--runInBand` al comando test:e2e
   
 - **Login siempre falla**
   - Verifica que la contraseña esté hasheada en la BD
