@@ -35,11 +35,13 @@ export class ClassEnrollmentsController {
   ) {}
 
   @Post()
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
   @ApiOperation({
     summary: 'Inscribir usuario en una clase',
     description:
       'Crea una nueva inscripción de un usuario (userGym) en una clase específica. ' +
-      'Valida que la clase y el userGym existan antes de crear la inscripción.',
+      'Valida que la clase y el userGym existan antes de crear la inscripción. ' +
+      'La inscripción debe realizarse al menos 2 horas antes del inicio de la clase.',
   })
   @ApiResponse({
     status: 201,
@@ -342,7 +344,7 @@ export class ClassEnrollmentsController {
   }
 
   @Patch(':id')
-  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
   @ApiOperation({
     summary: 'Actualizar una inscripción',
     description:
@@ -432,7 +434,7 @@ export class ClassEnrollmentsController {
   }
 
   @Delete(':id')
-  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach)
+  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
   @ApiOperation({
     summary: 'Eliminar una inscripción (soft delete)',
     description:

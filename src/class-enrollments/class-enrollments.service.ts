@@ -36,7 +36,7 @@ export class ClassEnrollmentsService {
       const [classData, userGymData] = await Promise.all([
         this.drizzle.query.classes.findFirst({
           where: eq(sc.classes.id, classId),
-          columns: { id: true, gymId: true },
+          columns: { id: true, gymId: true, date: true, startTime: true },
         }),
         this.drizzle.query.userGyms.findFirst({
           where: eq(sc.userGyms.id, userGymId),
@@ -54,7 +54,9 @@ export class ClassEnrollmentsService {
         );
       }
 
-      if (userGymData.userId !== user.id) {
+      // SUPER_ADMIN puede inscribir a cualquier usuario
+      // Otros roles solo pueden inscribirse a sí mismos
+      if (user.role !== 'SUPER_ADMIN' && userGymData.userId !== user.id) {
         throw new BadRequestException(
           `UserGym with ID ${userGymId} does not belong to the authenticated user`,
         );
@@ -63,6 +65,36 @@ export class ClassEnrollmentsService {
       if (classData.gymId !== userGymData.gymId) {
         throw new BadRequestException(
           `Class with ID ${classId} does not belong to the same gym as the UserGym with ID ${userGymId}`,
+        );
+      }
+
+      // Validar que no exista una inscripción activa previa
+      const existingEnrollment = await this.drizzle.query.classEnrollments.findFirst({
+        where: and(
+          eq(sc.classEnrollments.classId, classId),
+          eq(sc.classEnrollments.userGymId, userGymId),
+          eq(sc.classEnrollments.isActive, true),
+          eq(sc.classEnrollments.isDeleted, false),
+        ),
+      });
+
+      if (existingEnrollment) {
+        throw new BadRequestException(
+          'User is already enrolled in this class',
+        );
+      }
+
+      // Validar que la inscripción se haga al menos 2 horas antes de la clase
+      const classDateTime = new Date(classData.date);
+      const [hours, minutes] = classData.startTime.split(':').map(Number);
+      classDateTime.setHours(hours, minutes, 0, 0);
+
+      const now = new Date();
+      const twoHoursBeforeClass = new Date(classDateTime.getTime() - 2 * 60 * 60 * 1000);
+
+      if (now > twoHoursBeforeClass) {
+        throw new BadRequestException(
+          'Enrollment must be made at least 2 hours before the class start time',
         );
       }
 

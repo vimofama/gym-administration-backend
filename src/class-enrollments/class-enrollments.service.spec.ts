@@ -32,6 +32,8 @@ describe('ClassEnrollmentsService', () => {
     id: '1fa85f64-5717-4562-b3fc-2c963f66afa1',
     name: 'CrossFit Beginners',
     gymId: '2fa85f64-5717-4562-b3fc-2c963f66afa2',
+    date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days in the future
+    startTime: '10:00',
   };
 
   const mockUserGym = {
@@ -115,12 +117,14 @@ describe('ClassEnrollmentsService', () => {
     it('should create a class enrollment successfully', async () => {
       mockDrizzle.query.classes.findFirst.mockResolvedValue(mockClass);
       mockDrizzle.query.userGyms.findFirst.mockResolvedValue(mockUserGym);
+      mockDrizzle.query.classEnrollments.findFirst.mockResolvedValue(null); // No existing enrollment
       mockDrizzle.returning.mockResolvedValue([mockClassEnrollment]);
 
       const result = await service.create(createClassEnrollmentDto, mockUser);
 
       expect(mockDrizzle.query.classes.findFirst).toHaveBeenCalled();
       expect(mockDrizzle.query.userGyms.findFirst).toHaveBeenCalled();
+      expect(mockDrizzle.query.classEnrollments.findFirst).toHaveBeenCalled();
       expect(mockDrizzle.insert).toHaveBeenCalled();
       expect(mockDrizzle.values).toHaveBeenCalledWith(createClassEnrollmentDto);
       expect(result).toEqual(mockClassEnrollment);
