@@ -6,8 +6,10 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 
 ## 🎉 Novedades recientes
 
+- ✅ **Refactorización de programación de clases** - Migrado a `startDateTime`/`endDateTime` con timestamptz nativo de PostgreSQL
+- ✅ **Manejo automático de zonas horarias** - Sin ambigüedad, conversiones automáticas por PostgreSQL
 - ✅ **Documentación OpenAPI/Swagger mejorada** con decorador `@ApiBearerAuth()` en endpoints protegidos
-- ✅ **Tests 100% pasando** - 195 tests totales (84 unitarios + 111 e2e)
+- ✅ **Tests 100% pasando** - 312 tests totales (228 unitarios + 84 e2e)
 - ✅ **Tests e2e completos** para todos los módulos con ejecución secuencial confiable
 - ✅ **Validaciones de inscripción a clases** con límite de 2 horas antes del inicio
 - ✅ **Validaciones de propiedad de gimnasio (Gym Ownership)** en todos los módulos
@@ -20,6 +22,34 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
   - `GYM-OWNERSHIP-STRATEGY.md` - Estrategia de control de acceso por gimnasio
   - `REFRESH-TOKEN-IMPLEMENTATION.md` - Guía completa de refresh tokens con rotación
 
+## 🌍 Manejo de Zonas Horarias
+
+La aplicación utiliza **timestamp with time zone** nativo de PostgreSQL para la programación de clases:
+
+- **Backend:** PostgreSQL almacena todas las fechas en UTC internamente
+- **API:** Acepta y retorna fechas en formato ISO 8601 con zona horaria (ej: `2025-11-15T10:00:00-05:00`)
+- **Validación:** Las fechas se validan automáticamente antes de insertarlas en la base de datos
+- **Beneficios:**
+  - ✅ Sin ambigüedad de zona horaria
+  - ✅ Conversiones automáticas por PostgreSQL
+  - ✅ Manejo correcto de horario de verano (DST)
+  - ✅ Queries SQL simplificados con operadores nativos de fecha
+
+**Ejemplo de uso en el frontend:**
+```typescript
+// Crear una clase en Colombia (UTC-5)
+const classData = {
+  name: "Morning WOD",
+  startDateTime: "2025-11-15T09:00:00-05:00", // 9 AM Colombia
+  endDateTime: "2025-11-15T10:00:00-05:00",   // 10 AM Colombia
+  // ... otros campos
+};
+
+// El navegador convierte automáticamente a la zona local
+const classDateTime = new Date(response.startDateTime);
+console.log(classDateTime.toLocaleString()); // "11/15/2025, 9:00:00 AM"
+```
+
 ## Contenido rápido
 
 - **Lenguaje:** TypeScript
@@ -28,7 +58,7 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 - **Base de datos:** PostgreSQL con enums nativos
 - **Autenticación:** JWT + bcryptjs (10 rounds)
 - **Validación:** class-validator y class-transformer
-- **Testing:** Jest con 195 tests (84 unitarios + 111 e2e, 100% pasando)
+- **Testing:** Jest con 312 tests (228 unitarios + 84 e2e, 100% pasando)
 - **Gestor de paquetes:** pnpm
 
 ## Requisitos
@@ -105,11 +135,12 @@ pnpm run drizzle:migrate
 
 ### 📅 Gestión de Clases (Classes)
 - CRUD de clases programadas
+- **Programación con zona horaria:** Usa `startDateTime` y `endDateTime` con timestamp with time zone de PostgreSQL
 - Asignación de instructor (userGym)
 - Control de capacidad y duración
 - Estados de clase (SCHEDULED, ONGOING, COMPLETED, CANCELLED)
 - Dificultad y descripción
-- 37 tests unitarios
+- 26 tests unitarios + 48 tests e2e
 
 ### 📝 Inscripciones a Clases (ClassEnrollments)
 - Matrícula de usuarios en clases
@@ -164,8 +195,9 @@ Las entidades principales están modeladas en `src/drizzle/schema.ts` usando Dri
   - Índices en: `userId`, `gymId`, `membershipStatus`, `isDeleted`
 
 - **Class:** Clases programadas en un gimnasio.
-  - Campos: `id`, `name`, `description`, `gymId` (FK → Gym), `instructorId` (FK → UserGym), `capacity`, `duration`, `difficulty`, `date`, `startTime`, `endTime`, `status`, `isActive`, `isDeleted`
-  - Índices en: `gymId`, `instructorId`, `date`, `status`, `isDeleted`
+  - Campos: `id`, `name`, `description`, `gymId` (FK → Gym), `instructorId` (FK → UserGym), `capacity`, `duration`, `difficulty`, `startDateTime`, `endDateTime`, `status`, `isActive`, `isDeleted`
+  - Índices en: `gymId`, `instructorId`, `startDateTime`, `status`, `isDeleted`
+  - Nota: `startDateTime` y `endDateTime` usan timestamp with time zone para manejo automático de zonas horarias
 
 - **ClassEnrollment:** Matrícula de un usuario en una clase.
   - Campos: `id`, `classId` (FK → Class), `userGymId` (FK → UserGym), `status`, `enrollmentDate`, `isActive`, `isDeleted`
