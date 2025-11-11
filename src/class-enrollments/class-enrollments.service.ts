@@ -36,7 +36,7 @@ export class ClassEnrollmentsService {
       const [classData, userGymData] = await Promise.all([
         this.drizzle.query.classes.findFirst({
           where: eq(sc.classes.id, classId),
-          columns: { id: true, gymId: true, date: true, startTime: true },
+          columns: { id: true, gymId: true, startDateTime: true },
         }),
         this.drizzle.query.userGyms.findFirst({
           where: eq(sc.userGyms.id, userGymId),
@@ -85,12 +85,8 @@ export class ClassEnrollmentsService {
       }
 
       // Validar que la inscripción se haga al menos 2 horas antes de la clase
-      const classDateTime = new Date(classData.date);
-      const [hours, minutes] = classData.startTime.split(':').map(Number);
-      classDateTime.setHours(hours, minutes, 0, 0);
-
       const now = new Date();
-      const twoHoursBeforeClass = new Date(classDateTime.getTime() - 2 * 60 * 60 * 1000);
+      const twoHoursBeforeClass = new Date(classData.startDateTime.getTime() - 2 * 60 * 60 * 1000);
 
       if (now > twoHoursBeforeClass) {
         throw new BadRequestException(

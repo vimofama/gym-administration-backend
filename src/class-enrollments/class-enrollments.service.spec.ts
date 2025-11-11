@@ -32,8 +32,7 @@ describe('ClassEnrollmentsService', () => {
     id: '1fa85f64-5717-4562-b3fc-2c963f66afa1',
     name: 'CrossFit Beginners',
     gymId: '2fa85f64-5717-4562-b3fc-2c963f66afa2',
-    date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days in the future
-    startTime: '10:00',
+    startDateTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days in the future
   };
 
   const mockUserGym = {

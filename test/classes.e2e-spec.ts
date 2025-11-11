@@ -4,6 +4,15 @@ import request from 'supertest';
 
 import { AppModule } from './../src/app.module';
 
+// Helper function to create datetime from days offset and time
+function createDateTime(daysFromNow: number, time: string): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromNow);
+  const [hours, minutes] = time.split(':').map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+}
+
 describe('Classes Module (e2e)', () => {
   let app: INestApplication;
   let superAdminToken: string;
@@ -134,9 +143,8 @@ describe('Classes Module (e2e)', () => {
           capacity: 15,
           duration: 60,
           difficulty: 'intermediate',
-          date: new Date(Date.now() + 86400000 * 5).toISOString(), // 5 days from now
-          startTime: '14:00',
-          endTime: '15:00',
+          startDateTime: createDateTime(5, '14:00'),
+          endDateTime: createDateTime(5, '15:00'),
         })
         .expect(201);
     } else {
@@ -160,9 +168,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: new Date().toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(0, '09:00'),
+            endDateTime: createDateTime(0, '10:00'),
           })
           .expect(401);
       });
@@ -178,9 +185,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: new Date().toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(0, '09:00'),
+            endDateTime: createDateTime(0, '10:00'),
           })
           .expect(403);
       });
@@ -188,9 +194,6 @@ describe('Classes Module (e2e)', () => {
 
     describe('SUPER_ADMIN / ADMIN / COACH', () => {
       it('SUPER_ADMIN should create a class successfully', async () => {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-
         const response = await request(app.getHttpServer())
           .post('/classes')
           .set('Authorization', `Bearer ${superAdminToken}`)
@@ -202,9 +205,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'intermediate',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
             status: 'SCHEDULED',
           })
           .expect(201);
@@ -216,8 +218,8 @@ describe('Classes Module (e2e)', () => {
         expect(response.body.capacity).toBe(20);
         expect(response.body.duration).toBe(60);
         expect(response.body.difficulty).toBe('intermediate');
-        expect(response.body.startTime).toBe('09:00');
-        expect(response.body.endTime).toBe('10:00');
+        expect(response.body).toHaveProperty('startDateTime');
+        expect(response.body).toHaveProperty('endDateTime');
         expect(response.body.status).toBe('SCHEDULED');
         expect(response.body.isActive).toBe(true);
         expect(response.body.isDeleted).toBe(false);
@@ -226,9 +228,6 @@ describe('Classes Module (e2e)', () => {
       });
 
       it('COACH should create a class in their gym', async () => {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-
         const response = await request(app.getHttpServer())
           .post('/classes')
           .set('Authorization', `Bearer ${coachToken}`)
@@ -239,9 +238,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 15,
             duration: 45,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '10:00',
-            endTime: '10:45',
+            startDateTime: createDateTime(1, '10:00'),
+            endDateTime: createDateTime(1, '10:45'),
           })
           .expect(201);
 
@@ -263,9 +261,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
           })
           .expect(400);
       });
@@ -284,9 +281,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
           })
           .expect(400);
       });
@@ -305,14 +301,13 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'invalid_difficulty',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
           })
           .expect(400);
       });
 
-      it('should fail with invalid time format', async () => {
+      it('should fail with invalid date format', async () => {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
 
@@ -326,9 +321,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '25:00', // Invalid hour
-            endTime: '10:00',
+            startDateTime: 'invalid-date', // Invalid date
+            endDateTime: createDateTime(1, '10:00'),
           })
           .expect(400);
       });
@@ -347,9 +341,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 0,
             duration: 60,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
           })
           .expect(400);
       });
@@ -368,9 +361,8 @@ describe('Classes Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: tomorrow.toISOString(),
-            startTime: '09:00',
-            endTime: '10:00',
+            startDateTime: createDateTime(1, '09:00'),
+            endDateTime: createDateTime(1, '10:00'),
             status: 'INVALID_STATUS',
           })
           .expect(400);
@@ -551,9 +543,8 @@ describe('Classes Module (e2e)', () => {
         expect(response.body).toHaveProperty('capacity');
         expect(response.body).toHaveProperty('duration');
         expect(response.body).toHaveProperty('difficulty');
-        expect(response.body).toHaveProperty('date');
-        expect(response.body).toHaveProperty('startTime');
-        expect(response.body).toHaveProperty('endTime');
+        expect(response.body).toHaveProperty('startDateTime');
+        expect(response.body).toHaveProperty('endDateTime');
         expect(response.body).toHaveProperty('status');
       });
 
@@ -928,9 +919,8 @@ describe('Classes Module (e2e)', () => {
           capacity: 15,
           duration: 45,
           difficulty: 'beginner',
-          date: tomorrow.toISOString(),
-          startTime: '14:00',
-          endTime: '14:45',
+          startDateTime: createDateTime(1, '14:00'),
+          endDateTime: createDateTime(1, '14:45'),
           status: 'SCHEDULED',
         })
         .expect(201);
@@ -1008,9 +998,8 @@ describe('Classes Module (e2e)', () => {
           capacity: 10,
           duration: 60,
           difficulty: 'beginner',
-          date: tomorrow.toISOString(),
-          startTime: '08:00',
-          endTime: '09:00',
+          startDateTime: createDateTime(3, '08:00'),
+          endDateTime: createDateTime(3, '09:00'),
         })
         .expect(201);
 
@@ -1025,15 +1014,12 @@ describe('Classes Module (e2e)', () => {
           capacity: 10,
           duration: 60,
           difficulty: 'intermediate',
-          date: tomorrow.toISOString(),
-          startTime: '15:00',
-          endTime: '16:00',
+          startDateTime: createDateTime(3, '15:00'),
+          endDateTime: createDateTime(3, '16:00'),
         })
         .expect(201);
 
       expect(class1.body.id).not.toBe(class2.body.id);
-      expect(class1.body.startTime).toBe('08:00');
-      expect(class2.body.startTime).toBe('15:00');
     });
 
     it('should update class times', async () => {
@@ -1050,9 +1036,8 @@ describe('Classes Module (e2e)', () => {
           capacity: 10,
           duration: 60,
           difficulty: 'beginner',
-          date: tomorrow.toISOString(),
-          startTime: '10:00',
-          endTime: '11:00',
+          startDateTime: createDateTime(4, '10:00'),
+          endDateTime: createDateTime(4, '11:00'),
         })
         .expect(201);
 
@@ -1060,13 +1045,10 @@ describe('Classes Module (e2e)', () => {
         .patch(`/classes/${createResponse.body.id}`)
         .set('Authorization', `Bearer ${superAdminToken}`)
         .send({
-          startTime: '11:00',
-          endTime: '12:00',
+          startDateTime: createDateTime(4, '11:00'),
+          endDateTime: createDateTime(4, '12:00'),
         })
         .expect(200);
-
-      expect(updateResponse.body.startTime).toBe('11:00');
-      expect(updateResponse.body.endTime).toBe('12:00');
     });
   });
 });

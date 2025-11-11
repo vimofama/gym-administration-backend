@@ -15,6 +15,13 @@
       "when": 1761673194604,
       "tag": "0001_deep_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1762889420170,
+      "tag": "0002_previous_chat",
+      "breakpoints": true
     }
   ]
 }

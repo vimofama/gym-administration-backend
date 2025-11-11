@@ -7,9 +7,8 @@ export class ClassEntity {
   capacity: number;
   duration: number;
   difficulty: string;
-  date: Date;
-  startTime: string;
-  endTime: string;
+  startDateTime: Date;
+  endDateTime: Date;
   status: 'SCHEDULED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
   isActive: boolean;
   isDeleted: boolean;

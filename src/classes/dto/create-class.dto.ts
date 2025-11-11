@@ -6,7 +6,6 @@ import {
   IsEnum,
   IsOptional,
   Min,
-  Matches,
   IsDate,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -60,33 +59,22 @@ export class CreateClassDto {
   difficulty: string;
 
   @ApiProperty({
-    description: 'Fecha de la clase',
-    example: '2025-10-26T00:00:00.000Z',
+    description: 'Fecha y hora de inicio de la clase (ISO 8601 con zona horaria)',
+    example: '2025-11-15T10:00:00-05:00',
     type: Date,
   })
   @Type(() => Date)
   @IsDate()
-  date: Date;
+  startDateTime: Date;
 
   @ApiProperty({
-    description: 'Hora de inicio en formato HH:mm',
-    example: '09:00',
+    description: 'Fecha y hora de fin de la clase (ISO 8601 con zona horaria)',
+    example: '2025-11-15T11:00:00-05:00',
+    type: Date,
   })
-  @IsString()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: 'startTime must be in HH:mm format',
-  })
-  startTime: string;
-
-  @ApiProperty({
-    description: 'Hora de fin en formato HH:mm',
-    example: '10:00',
-  })
-  @IsString()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: 'endTime must be in HH:mm format',
-  })
-  endTime: string;
+  @Type(() => Date)
+  @IsDate()
+  endDateTime: Date;
 
   @ApiPropertyOptional({
     description: 'Estado de la clase',

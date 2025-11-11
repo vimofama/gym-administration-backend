@@ -4,6 +4,14 @@ import request from 'supertest';
 
 import { AppModule } from './../src/app.module';
 
+function createDateTime(daysFromNow: number, time: string): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromNow);
+  const [hours, minutes] = time.split(':').map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+}
+
 describe('Class Enrollments Module (e2e)', () => {
   let app: INestApplication;
   let superAdminToken: string;
@@ -131,9 +139,6 @@ describe('Class Enrollments Module (e2e)', () => {
       (ug: any) => ug.gymId === testGymId && ug.isActive,
     )?.id;
 
-    const futureDate = new Date();
-    futureDate.setDate(futureDate.getDate() + 3);
-
     const futureClassResponse = await request(app.getHttpServer())
       .post('/classes')
       .set('Authorization', `Bearer ${superAdminToken}`)
@@ -144,9 +149,8 @@ describe('Class Enrollments Module (e2e)', () => {
         capacity: 20,
         duration: 60,
         difficulty: 'beginner',
-        date: futureDate.toISOString(),
-        startTime: '10:00',
-        endTime: '11:00',
+        startDateTime: createDateTime(3, '10:00'),
+        endDateTime: createDateTime(3, '11:00'),
       })
       .expect(201);
     
@@ -163,9 +167,8 @@ describe('Class Enrollments Module (e2e)', () => {
         capacity: 20,
         duration: 60,
         difficulty: 'intermediate',
-        date: futureDate.toISOString(),
-        startTime: '14:00',
-        endTime: '15:00',
+        startDateTime: createDateTime(3, '14:00'),
+        endDateTime: createDateTime(3, '15:00'),
       })
       .expect(201);
     
@@ -181,9 +184,8 @@ describe('Class Enrollments Module (e2e)', () => {
         capacity: 20,
         duration: 60,
         difficulty: 'advanced',
-        date: futureDate.toISOString(),
-        startTime: '16:00',
-        endTime: '17:00',
+        startDateTime: createDateTime(3, '16:00'),
+        endDateTime: createDateTime(3, '17:00'),
       })
       .expect(201);
     
@@ -388,8 +390,7 @@ describe('Class Enrollments Module (e2e)', () => {
           (ug: any) => ug.gymId === testGymId && ug.isActive,
         )?.id;
 
-        const soonDate = new Date();
-        const oneHourLater = new Date(soonDate.getTime() + 60 * 60 * 1000);
+        const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
         
         const soonClassResponse = await request(app.getHttpServer())
           .post('/classes')
@@ -401,9 +402,8 @@ describe('Class Enrollments Module (e2e)', () => {
             capacity: 20,
             duration: 60,
             difficulty: 'beginner',
-            date: soonDate.toISOString(),
-            startTime: `${String(oneHourLater.getHours()).padStart(2, '0')}:${String(oneHourLater.getMinutes()).padStart(2, '0')}`,
-            endTime: `${String(oneHourLater.getHours() + 1).padStart(2, '0')}:${String(oneHourLater.getMinutes()).padStart(2, '0')}`,
+            startDateTime: oneHourLater.toISOString(),
+            endDateTime: new Date(oneHourLater.getTime() + 60 * 60 * 1000).toISOString(),
           })
           .expect(201);
 
@@ -673,9 +673,8 @@ describe('Class Enrollments Module (e2e)', () => {
           capacity: 20,
           duration: 60,
           difficulty: 'beginner',
-          date: futureDate.toISOString(),
-          startTime: '12:00',
-          endTime: '13:00',
+          startDateTime: createDateTime(4, '12:00'),
+          endDateTime: createDateTime(4, '13:00'),
         })
         .expect(201);
       

@@ -38,9 +38,8 @@ describe('ClassesController', () => {
     capacity: 20,
     duration: 60,
     difficulty: 'beginner',
-    date: new Date('2025-10-26T10:00:00Z'),
-    startTime: '09:00',
-    endTime: '10:00',
+    startDateTime: new Date('2025-10-26T09:00:00Z'),
+    endDateTime: new Date('2025-10-26T10:00:00Z'),
     status: 'SCHEDULED' as const,
     isActive: true,
     isDeleted: false,
@@ -88,9 +87,8 @@ describe('ClassesController', () => {
       capacity: 20,
       duration: 60,
       difficulty: 'beginner',
-      date: new Date('2025-10-26T10:00:00Z'),
-      startTime: '09:00',
-      endTime: '10:00',
+      startDateTime: new Date('2025-10-26T09:00:00Z'),
+      endDateTime: new Date('2025-10-26T10:00:00Z'),
       status: 'SCHEDULED',
     };
 
