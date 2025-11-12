@@ -137,8 +137,14 @@ export const classes = pgTable(
     capacity: integer('capacity').notNull(),
     duration: integer('duration').notNull(),
     difficulty: varchar('difficulty', { length: 50 }).notNull(),
-    startDateTime: timestamp('startDateTime', { withTimezone: true, mode: 'date' }).notNull(),
-    endDateTime: timestamp('endDateTime', { withTimezone: true, mode: 'date' }).notNull(),
+    startDateTime: timestamp('startDateTime', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    endDateTime: timestamp('endDateTime', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     status: classStatusEnum('status').default('SCHEDULED').notNull(),
     isActive: boolean('isActive').default(true).notNull(),
     isDeleted: boolean('isDeleted').default(false).notNull(),

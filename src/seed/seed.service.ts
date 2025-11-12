@@ -256,12 +256,14 @@ export class SeedService {
       // Calculate start and end date/time
       const classDate = new Date();
       classDate.setDate(classDate.getDate() + classData.daysFromNow);
-      
+
       // Parse start time and create startDateTime
-      const [startHours, startMinutes] = classData.startTime.split(':').map(Number);
+      const [startHours, startMinutes] = classData.startTime
+        .split(':')
+        .map(Number);
       const startDateTime = new Date(classDate);
       startDateTime.setHours(startHours, startMinutes, 0, 0);
-      
+
       // Parse end time and create endDateTime
       const [endHours, endMinutes] = classData.endTime.split(':').map(Number);
       const endDateTime = new Date(classDate);
