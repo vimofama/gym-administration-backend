@@ -9,6 +9,7 @@ import { DrizzleModule } from './drizzle/drizzle.module';
 import { UserGymsModule } from './user-gyms/user-gyms.module';
 import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.module';
 import { SeedModule } from './seed/seed.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { SeedModule } from './seed/seed.module';
     UserGymsModule,
     ClassEnrollmentsModule,
     SeedModule,
+    HealthModule,
   ],
   controllers: [],
   providers: [],
