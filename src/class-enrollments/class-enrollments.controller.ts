@@ -35,7 +35,12 @@ export class ClassEnrollmentsController {
   ) {}
 
   @Post()
-  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
+  @Auth(
+    ValidRoles.super_admin,
+    ValidRoles.admin,
+    ValidRoles.coach,
+    ValidRoles.member,
+  )
   @ApiOperation({
     summary: 'Inscribir usuario en una clase',
     description:
@@ -344,7 +349,12 @@ export class ClassEnrollmentsController {
   }
 
   @Patch(':id')
-  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
+  @Auth(
+    ValidRoles.super_admin,
+    ValidRoles.admin,
+    ValidRoles.coach,
+    ValidRoles.member,
+  )
   @ApiOperation({
     summary: 'Actualizar una inscripción',
     description:
@@ -434,7 +444,12 @@ export class ClassEnrollmentsController {
   }
 
   @Delete(':id')
-  @Auth(ValidRoles.super_admin, ValidRoles.admin, ValidRoles.coach, ValidRoles.member)
+  @Auth(
+    ValidRoles.super_admin,
+    ValidRoles.admin,
+    ValidRoles.coach,
+    ValidRoles.member,
+  )
   @ApiOperation({
     summary: 'Eliminar una inscripción (soft delete)',
     description:

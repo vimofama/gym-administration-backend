@@ -69,24 +69,25 @@ export class ClassEnrollmentsService {
       }
 
       // Validar que no exista una inscripción activa previa
-      const existingEnrollment = await this.drizzle.query.classEnrollments.findFirst({
-        where: and(
-          eq(sc.classEnrollments.classId, classId),
-          eq(sc.classEnrollments.userGymId, userGymId),
-          eq(sc.classEnrollments.isActive, true),
-          eq(sc.classEnrollments.isDeleted, false),
-        ),
-      });
+      const existingEnrollment =
+        await this.drizzle.query.classEnrollments.findFirst({
+          where: and(
+            eq(sc.classEnrollments.classId, classId),
+            eq(sc.classEnrollments.userGymId, userGymId),
+            eq(sc.classEnrollments.isActive, true),
+            eq(sc.classEnrollments.isDeleted, false),
+          ),
+        });
 
       if (existingEnrollment) {
-        throw new BadRequestException(
-          'User is already enrolled in this class',
-        );
+        throw new BadRequestException('User is already enrolled in this class');
       }
 
       // Validar que la inscripción se haga al menos 2 horas antes de la clase
       const now = new Date();
-      const twoHoursBeforeClass = new Date(classData.startDateTime.getTime() - 2 * 60 * 60 * 1000);
+      const twoHoursBeforeClass = new Date(
+        classData.startDateTime.getTime() - 2 * 60 * 60 * 1000,
+      );
 
       if (now > twoHoursBeforeClass) {
         throw new BadRequestException(

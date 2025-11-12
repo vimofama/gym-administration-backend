@@ -59,7 +59,8 @@ export class CreateClassDto {
   difficulty: string;
 
   @ApiProperty({
-    description: 'Fecha y hora de inicio de la clase (ISO 8601 con zona horaria)',
+    description:
+      'Fecha y hora de inicio de la clase (ISO 8601 con zona horaria)',
     example: '2025-11-15T10:00:00-05:00',
     type: Date,
   })
