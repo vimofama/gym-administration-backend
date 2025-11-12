@@ -127,7 +127,7 @@ describe('Class Enrollments Module (e2e)', () => {
     const classesResponse = await request(app.getHttpServer())
       .get('/classes')
       .set('Authorization', `Bearer ${superAdminToken}`);
-    
+
     if (classesResponse.body.data && classesResponse.body.data.length > 0) {
       testClassId = classesResponse.body.data[0].id;
     } else {
@@ -153,7 +153,7 @@ describe('Class Enrollments Module (e2e)', () => {
         endDateTime: createDateTime(3, '11:00'),
       })
       .expect(201);
-    
+
     futureClassId = futureClassResponse.body.id;
 
     // Create additional future classes for different tests
@@ -171,7 +171,7 @@ describe('Class Enrollments Module (e2e)', () => {
         endDateTime: createDateTime(3, '15:00'),
       })
       .expect(201);
-    
+
     futureClassId2 = futureClassResponse2.body.id;
 
     const futureClassResponse3 = await request(app.getHttpServer())
@@ -188,7 +188,7 @@ describe('Class Enrollments Module (e2e)', () => {
         endDateTime: createDateTime(3, '17:00'),
       })
       .expect(201);
-    
+
     futureClassId3 = futureClassResponse3.body.id;
   }, 30000); // 30 second timeout for setup
 
@@ -222,7 +222,7 @@ describe('Class Enrollments Module (e2e)', () => {
         expect(response.body.classId).toBe(futureClassId);
         expect(response.body.userGymId).toBe(memberUserGymId);
         expect(response.body.status).toBe('ENROLLED');
-        
+
         createdEnrollmentId = response.body.id;
       });
 
@@ -233,7 +233,7 @@ describe('Class Enrollments Module (e2e)', () => {
         const member2UserGym = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const member2Gym = member2UserGym.body.data.find(
           (ug: any) => ug.id === member2UserGymId,
         );
@@ -259,7 +259,10 @@ describe('Class Enrollments Module (e2e)', () => {
           // Actually, let's skip this test if member2 is not in the right gym
           // or use a userGym from the correct gym
           const userGymFromSameGym = member2UserGym.body.data.find(
-            (ug: any) => ug.gymId === testGymId && ug.id !== memberUserGymId && ug.isActive,
+            (ug: any) =>
+              ug.gymId === testGymId &&
+              ug.id !== memberUserGymId &&
+              ug.isActive,
           );
 
           if (userGymFromSameGym) {
@@ -341,7 +344,9 @@ describe('Class Enrollments Module (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('does not belong to the authenticated user');
+        expect(response.body.message).toContain(
+          'does not belong to the authenticated user',
+        );
       });
 
       it('should fail when class and userGym are from different gyms', async () => {
@@ -354,7 +359,7 @@ describe('Class Enrollments Module (e2e)', () => {
         const member1UserGym = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const member1Gym = member1UserGym.body.data.find(
           (ug: any) => ug.id === memberUserGymId,
         );
@@ -374,7 +379,9 @@ describe('Class Enrollments Module (e2e)', () => {
             })
             .expect(400);
 
-          expect(response.body.message).toContain('does not belong to the same gym');
+          expect(response.body.message).toContain(
+            'does not belong to the same gym',
+          );
         }
       });
     });
@@ -391,7 +398,7 @@ describe('Class Enrollments Module (e2e)', () => {
         )?.id;
 
         const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
-        
+
         const soonClassResponse = await request(app.getHttpServer())
           .post('/classes')
           .set('Authorization', `Bearer ${superAdminToken}`)
@@ -403,7 +410,9 @@ describe('Class Enrollments Module (e2e)', () => {
             duration: 60,
             difficulty: 'beginner',
             startDateTime: oneHourLater.toISOString(),
-            endDateTime: new Date(oneHourLater.getTime() + 60 * 60 * 1000).toISOString(),
+            endDateTime: new Date(
+              oneHourLater.getTime() + 60 * 60 * 1000,
+            ).toISOString(),
           })
           .expect(201);
 
@@ -677,7 +686,7 @@ describe('Class Enrollments Module (e2e)', () => {
           endDateTime: createDateTime(4, '13:00'),
         })
         .expect(201);
-      
+
       deleteTestClassId = deleteTestClassResponse.body.id;
 
       // Create an enrollment specifically for deletion test

@@ -99,11 +99,14 @@ describe('Classes Module (e2e)', () => {
     const coachUserSearchResponse = await request(app.getHttpServer())
       .get('/users?email=coach1@crossfit.com')
       .set('Authorization', `Bearer ${superAdminToken}`);
-    
-    if (!coachUserSearchResponse.body.data || coachUserSearchResponse.body.data.length === 0) {
+
+    if (
+      !coachUserSearchResponse.body.data ||
+      coachUserSearchResponse.body.data.length === 0
+    ) {
       throw new Error('Coach user not found in seed data');
     }
-    
+
     const coachUserId = coachUserSearchResponse.body.data[0].id;
 
     // Find coach's userGym from seed data
@@ -122,7 +125,7 @@ describe('Classes Module (e2e)', () => {
     const adminUserSearchResponse = await request(app.getHttpServer())
       .get('/users?email=admin.gym2@crossfit.com')
       .set('Authorization', `Bearer ${superAdminToken}`);
-    
+
     const adminUserId = adminUserSearchResponse.body.data[0].id;
     const adminUserGym = userGymsResponse.body.data.find(
       (ug: any) => ug.userId === adminUserId && ug.isActive,
@@ -411,11 +414,11 @@ describe('Classes Module (e2e)', () => {
           .expect(200);
 
         expect(response.body.data.length).toBeGreaterThan(0);
-        
+
         // SUPER_ADMIN should see classes from multiple gyms
         const gymIds = response.body.data.map((c: any) => c.gymId);
         const uniqueGymIds = [...new Set(gymIds)];
-        
+
         // Should see classes from more than one gym
         expect(uniqueGymIds.length).toBeGreaterThan(1);
       });
@@ -427,31 +430,31 @@ describe('Classes Module (e2e)', () => {
           .expect(200);
 
         expect(response.body.data.length).toBeGreaterThan(0);
-        
+
         // Get admin's gym ID first
         const adminUserGymsResponse = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const adminUserSearchResponse = await request(app.getHttpServer())
           .get('/users?email=admin.gym2@crossfit.com')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const adminUserId = adminUserSearchResponse.body.data[0].id;
         const adminUserGym = adminUserGymsResponse.body.data.find(
           (ug: any) => ug.userId === adminUserId && ug.isActive,
         );
-        
+
         const adminGymIdFromUserGym = adminUserGym.gymId;
-        
+
         // All classes should belong to admin's gym ONLY
         response.body.data.forEach((classItem: any) => {
           expect(classItem.gymId).toBe(adminGymIdFromUserGym);
         });
-        
+
         const gymIds = response.body.data.map((c: any) => c.gymId);
         const uniqueGymIds = [...new Set(gymIds)];
-        
+
         // Should have only one unique gymId (admin's gym)
         expect(uniqueGymIds.length).toBe(1);
         expect(uniqueGymIds[0]).toBe(adminGymIdFromUserGym);
@@ -464,15 +467,15 @@ describe('Classes Module (e2e)', () => {
           .expect(200);
 
         expect(response.body.data.length).toBeGreaterThan(0);
-        
+
         // Verify all classes are from coach's gym
         response.body.data.forEach((classItem: any) => {
           expect(classItem.gymId).toBe(coachGymId);
         });
-        
+
         const gymIds = response.body.data.map((c: any) => c.gymId);
         const uniqueGymIds = [...new Set(gymIds)];
-        
+
         // Should have only one unique gymId (coach's gym)
         expect(uniqueGymIds.length).toBe(1);
         expect(uniqueGymIds[0]).toBe(coachGymId);
@@ -487,32 +490,32 @@ describe('Classes Module (e2e)', () => {
         expect(response.body).toHaveProperty('data');
         expect(Array.isArray(response.body.data)).toBe(true);
         expect(response.body.data.length).toBeGreaterThan(0);
-        
+
         // Get member's gym ID
         const memberUserSearchResponse = await request(app.getHttpServer())
           .get('/users?email=member1@crossfit.com')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const memberUserId = memberUserSearchResponse.body.data[0].id;
-        
+
         const memberUserGymsResponse = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const memberUserGym = memberUserGymsResponse.body.data.find(
           (ug: any) => ug.userId === memberUserId && ug.isActive,
         );
-        
+
         const memberGymId = memberUserGym.gymId;
-        
+
         // All classes should belong to member's gym
         response.body.data.forEach((classItem: any) => {
           expect(classItem.gymId).toBe(memberGymId);
         });
-        
+
         const gymIds = response.body.data.map((c: any) => c.gymId);
         const uniqueGymIds = [...new Set(gymIds)];
-        
+
         // Should have only one unique gymId (member's gym)
         expect(uniqueGymIds.length).toBe(1);
         expect(uniqueGymIds[0]).toBe(memberGymId);
@@ -606,17 +609,17 @@ describe('Classes Module (e2e)', () => {
         const adminUserSearchResponse = await request(app.getHttpServer())
           .get('/users?email=admin.gym2@crossfit.com')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const adminUserId = adminUserSearchResponse.body.data[0].id;
-        
+
         const adminUserGymsResponse = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const adminUserGym = adminUserGymsResponse.body.data.find(
           (ug: any) => ug.userId === adminUserId && ug.isActive,
         );
-        
+
         const adminGymIdFromUserGym = adminUserGym.gymId;
 
         // Find a class that is NOT from admin's gym
@@ -660,17 +663,17 @@ describe('Classes Module (e2e)', () => {
         const memberUserSearchResponse = await request(app.getHttpServer())
           .get('/users?email=member1@crossfit.com')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const memberUserId = memberUserSearchResponse.body.data[0].id;
-        
+
         const memberUserGymsResponse = await request(app.getHttpServer())
           .get('/user-gyms')
           .set('Authorization', `Bearer ${superAdminToken}`);
-        
+
         const memberUserGym = memberUserGymsResponse.body.data.find(
           (ug: any) => ug.userId === memberUserId && ug.isActive,
         );
-        
+
         const memberGymId = memberUserGym.gymId;
 
         // Get all classes as SUPER_ADMIN
