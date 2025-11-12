@@ -6,6 +6,7 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 
 ## 🎉 Novedades recientes
 
+- ✅ **Health Check con Terminus** - Endpoint `/health` para monitoreo de disponibilidad del backend y base de datos
 - ✅ **Refactorización de programación de clases** - Migrado a `startDateTime`/`endDateTime` con timestamptz nativo de PostgreSQL
 - ✅ **Manejo automático de zonas horarias** - Sin ambigüedad, conversiones automáticas por PostgreSQL
 - ✅ **Documentación OpenAPI/Swagger mejorada** con decorador `@ApiBearerAuth()` en endpoints protegidos
@@ -57,6 +58,7 @@ console.log(classDateTime.toLocaleString()); // "11/15/2025, 9:00:00 AM"
 - **ORM:** Drizzle ORM (esquema en `src/drizzle/schema.ts`)
 - **Base de datos:** PostgreSQL con enums nativos
 - **Autenticación:** JWT + bcryptjs (10 rounds)
+- **Health Checks:** @nestjs/terminus para monitoreo de disponibilidad
 - **Validación:** class-validator y class-transformer
 - **Testing:** Jest con 312 tests (228 unitarios + 84 e2e, 100% pasando)
 - **Gestor de paquetes:** pnpm
@@ -96,6 +98,42 @@ pnpm run drizzle:migrate
 **Nota:** Asegúrate de ejecutar los comandos desde la carpeta `backend-app` para que Drizzle encuentre `src/drizzle/schema.ts` y el `.env` local.
 
 ## Funcionalidades principales
+
+### 🏥 Health Check (Health)
+- Endpoint `/health` para monitoreo de disponibilidad del servidor
+- **Verificación de base de datos** con Drizzle ORM
+- **Verificación de memoria heap** (límite: 150MB)
+- **Integración con @nestjs/terminus** para health checks estandarizados
+- **Respuestas estructuradas:** Estado de cada componente (database, memory)
+- **Documentación OpenAPI completa** con ejemplos de respuestas exitosas (200) y de error (503)
+- **Uso recomendado:** Validación de disponibilidad antes de permitir operaciones en el frontend
+
+**Respuesta exitosa (200):**
+```json
+{
+  "status": "ok",
+  "info": {
+    "drizzle_database": { "status": "up", "message": "Database is healthy" },
+    "memory_heap": { "status": "up" }
+  },
+  "error": {},
+  "details": { ... }
+}
+```
+
+**Respuesta de error (503):**
+```json
+{
+  "status": "error",
+  "info": {
+    "memory_heap": { "status": "up" }
+  },
+  "error": {
+    "drizzle_database": { "status": "down", "message": "Database check failed" }
+  },
+  "details": { ... }
+}
+```
 
 ### 🔐 Autenticación (Auth)
 - Login con email y password
@@ -309,6 +347,70 @@ GET http://localhost:3000/auth/profile
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
+### Cómo usar el Health Check
+
+El endpoint `/health` es ideal para implementar validación de disponibilidad en tu frontend:
+
+```typescript
+// Ejemplo en React/Next.js
+const checkBackendHealth = async (): Promise<boolean> => {
+  try {
+    const response = await fetch('http://localhost:3000/health');
+    const data = await response.json();
+    
+    // Verificar que el status sea 'ok'
+    if (response.ok && data.status === 'ok') {
+      console.log('✅ Backend disponible:', data);
+      return true;
+    }
+    
+    // Backend respondió pero tiene problemas (DB caída, etc.)
+    console.warn('⚠️ Backend con problemas:', data.error);
+    return false;
+  } catch (error) {
+    // Backend no responde
+    console.error('❌ Backend no disponible:', error);
+    return false;
+  }
+};
+
+// Usar en tu aplicación
+const App = () => {
+  const [backendAvailable, setBackendAvailable] = useState(false);
+  
+  useEffect(() => {
+    // Verificar al montar el componente
+    checkBackendHealth().then(setBackendAvailable);
+    
+    // Verificar periódicamente cada 30 segundos
+    const interval = setInterval(async () => {
+      const isAvailable = await checkBackendHealth();
+      setBackendAvailable(isAvailable);
+    }, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  if (!backendAvailable) {
+    return (
+      <div className="error-screen">
+        <h1>🔌 Backend no disponible</h1>
+        <p>El servidor no está respondiendo. Por favor, intenta más tarde.</p>
+      </div>
+    );
+  }
+  
+  return <YourApp />;
+};
+```
+
+**Recomendaciones:**
+- ✅ Llama a `/health` al iniciar la aplicación para verificar disponibilidad
+- ✅ Implementa verificación periódica (cada 30-60 segundos) en segundo plano
+- ✅ Bloquea la UI o muestra un mensaje cuando `status !== 'ok'`
+- ✅ No requiere autenticación (endpoint público)
+- ⚠️ No hagas polling demasiado frecuente (respeta el servidor)
+
 ### Consideraciones de seguridad
 
 - ✅ **Nunca expongas `password` en respuestas API.** Todos los servicios ya implementan este patrón
@@ -502,6 +604,10 @@ src/
 │   ├── auth.controller.ts  # Endpoints: login, profile, check-status
 │   ├── auth.service.ts     # Lógica: login, validación, JWT tokens
 │   └── *.spec.ts     # Tests unitarios (16 tests)
+├── health/            # Health checks con Terminus
+│   ├── health.controller.ts      # Endpoint /health con documentación OpenAPI
+│   ├── health.module.ts          # Módulo con TerminusModule
+│   └── drizzle-health.indicator.ts  # Health indicator personalizado para Drizzle
 ├── classes/           # Gestión de clases
 │   ├── dto/          # DTOs de validación
 │   ├── entities/     # Entidades TypeScript
@@ -643,38 +749,50 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 
 ## Próximos pasos sugeridos
 
-1. 🔐 **Implementar guards de ownership en controllers:**
+1. 🏥 **Mejorar Health Checks:**
+   - ✅ Health check básico implementado con Terminus
+   - Agregar health checks adicionales (Redis, servicios externos, etc.)
+   - Implementar métricas de rendimiento (response time, throughput)
+   - Configurar alertas automáticas cuando health check falle
+   - Integrar con herramientas de monitoreo (Prometheus, Grafana, DataDog)
+
+2. 🔐 **Implementar guards de ownership en controllers:**
    - ✅ Revisar `GYM-OWNERSHIP-STRATEGY.md` para estrategia completa
    - Crear guards reutilizables para validación en controllers
    - Aplicar decoradores de ownership en endpoints
    - Reducir código duplicado en validaciones
 
-2. 🔄 **Implementar refresh tokens:**
+3. 🔄 **Implementar refresh tokens:**
    - ✅ Revisar `REFRESH-TOKEN-IMPLEMENTATION.md` para guía completa
    - Agregar tabla de refresh tokens a la BD
    - Implementar rotación automática de tokens
    - Agregar endpoints de revocación (`/auth/refresh`, `/auth/revoke`, `/auth/sessions`)
    - Mejorar seguridad con tokens de larga duración
 
-3. 🔍 **Implementar filtros y búsqueda:**
+4. 🔍 **Implementar filtros y búsqueda:**
    - Búsqueda de clases por fecha, gimnasio, instructor
    - Filtros avanzados en paginación
    - Ordenamiento personalizado
    - Búsqueda full-text en nombres y descripciones
 
-4. 📧 **Notificaciones:**
+5. 📧 **Notificaciones:**
    - Email al registrarse un usuario
    - Recordatorios de clases
    - Notificaciones de cambios en membresía
    - Integración con servicios de email (SendGrid, AWS SES)
 
-5. 🏋️ **Lógica de negocio adicional:**
+6. 🏋️ **Lógica de negocio adicional:**
    - Validar que usuario tenga membresía activa antes de inscribirse a clase
    - Verificar capacidad de clase antes de inscripción
    - Control de asistencia y estadísticas
    - Dashboard de métricas por gimnasio
 
-6. 📊 **Mejoras en la documentación:**
+7. 📊 **Mejoras en la documentación:**
+   - ✅ Tests e2e documentados
+   - ✅ Guías de implementación creadas
+   - ✅ Health checks documentados
+   - Agregar diagramas de flujo
+   - Documentar patrones de diseño utilizados
    - ✅ Tests e2e documentados
    - ✅ Guías de implementación creadas
    - Agregar diagramas de flujo
