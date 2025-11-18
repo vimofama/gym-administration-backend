@@ -29,7 +29,7 @@ export class AuthService {
     private readonly drizzle: NodePgDatabase<typeof sc>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   async login(loginDto: LoginDto) {
     const { email, password } = loginDto;
@@ -37,7 +37,6 @@ export class AuthService {
     try {
       const user = await this.drizzle.query.users.findFirst({
         where: and(eq(sc.users.email, email), eq(sc.users.isActive, true)),
-        columns: { id: true, email: true, password: true },
       });
 
       if (!user) {
@@ -55,8 +54,13 @@ export class AuthService {
         email: email,
       };
 
+      const { password: _, ...sanitizedUser } = user;
+      const { access_token, refresh_token } = await this.getJwtToken(payload);
+
       return {
-        ...(await this.getJwtToken(payload)),
+        user: sanitizedUser,
+        access_token,
+        refresh_token,
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
@@ -97,8 +101,13 @@ export class AuthService {
         email: user.email,
       };
 
+      const { password: _, ...sanitizedUser } = user;
+      const { access_token, refresh_token } = await this.getJwtToken(payload);
+
       return {
-        ...(await this.getJwtToken(payload)),
+        user: sanitizedUser,
+        access_token,
+        refresh_token,
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;

@@ -36,10 +36,48 @@ export class AuthController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Login exitoso. Retorna tokens JWT.',
+    description: 'Login exitoso. Retorna información del usuario autenticado y tokens JWT.',
     schema: {
       type: 'object',
       properties: {
+        user: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              format: 'uuid',
+              example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+            },
+            email: { type: 'string', example: 'john.doe@example.com' },
+            firstName: { type: 'string', example: 'John' },
+            lastName: { type: 'string', example: 'Doe' },
+            phone: { type: 'string', example: '+34123456789' },
+            dateOfBirth: {
+              type: 'string',
+              format: 'date-time',
+              example: '1990-01-15T00:00:00.000Z',
+              nullable: true,
+            },
+            role: {
+              type: 'string',
+              enum: ['SUPER_ADMIN', 'ADMIN', 'COACH', 'MEMBER'],
+              example: 'MEMBER',
+            },
+            isActive: { type: 'boolean', example: true },
+            isDeleted: { type: 'boolean', example: false },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-10-26T15:00:00.000Z',
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-10-26T15:00:00.000Z',
+            },
+          },
+          description: 'Información completa del usuario autenticado (sin contraseña)',
+        },
         access_token: {
           type: 'string',
           example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
@@ -51,6 +89,7 @@ export class AuthController {
           description: 'Refresh token JWT válido por 7 días',
         },
       },
+      required: ['user', 'access_token', 'refresh_token'],
     },
   })
   @ApiResponse({
@@ -96,10 +135,48 @@ export class AuthController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Tokens refrescados exitosamente.',
+    description: 'Tokens refrescados exitosamente. Retorna información del usuario actualizada y nuevos tokens.',
     schema: {
       type: 'object',
       properties: {
+        user: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              format: 'uuid',
+              example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+            },
+            email: { type: 'string', example: 'john.doe@example.com' },
+            firstName: { type: 'string', example: 'John' },
+            lastName: { type: 'string', example: 'Doe' },
+            phone: { type: 'string', example: '+34123456789' },
+            dateOfBirth: {
+              type: 'string',
+              format: 'date-time',
+              example: '1990-01-15T00:00:00.000Z',
+              nullable: true,
+            },
+            role: {
+              type: 'string',
+              enum: ['SUPER_ADMIN', 'ADMIN', 'COACH', 'MEMBER'],
+              example: 'MEMBER',
+            },
+            isActive: { type: 'boolean', example: true },
+            isDeleted: { type: 'boolean', example: false },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-10-26T15:00:00.000Z',
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-10-26T15:00:00.000Z',
+            },
+          },
+          description: 'Información completa del usuario (sin contraseña)',
+        },
         access_token: {
           type: 'string',
           example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
@@ -111,6 +188,7 @@ export class AuthController {
           description: 'Nuevo refresh token válido por 7 días',
         },
       },
+      required: ['user', 'access_token', 'refresh_token'],
     },
   })
   @ApiResponse({
