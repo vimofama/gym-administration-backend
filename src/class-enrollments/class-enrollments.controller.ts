@@ -26,7 +26,7 @@ import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
 @ApiTags('Class Enrollments')
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 @Auth()
 @Controller('class-enrollments')
 export class ClassEnrollmentsController {

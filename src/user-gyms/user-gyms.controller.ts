@@ -32,7 +32,7 @@ import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
 @ApiTags('User-Gyms')
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 @Auth()
 @Controller('user-gyms')
 export class UserGymsController {

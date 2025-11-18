@@ -32,7 +32,7 @@ import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from '@/users/entities/user.entity';
 
 @ApiTags('Classes')
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 @Auth()
 @Controller('classes')
 export class ClassesController {

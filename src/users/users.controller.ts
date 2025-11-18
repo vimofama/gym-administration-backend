@@ -27,7 +27,7 @@ import { ValidRoles } from '@/auth/interfaces';
 import { UserEntity } from './entities/user.entity';
 
 @ApiTags('Users')
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 @Auth()
 @Controller('users')
 export class UsersController {
@@ -35,7 +35,6 @@ export class UsersController {
 
   @Post()
   @Auth(ValidRoles.admin, ValidRoles.super_admin)
-  @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Crear un nuevo usuario',
     description:
