@@ -6,6 +6,8 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 
 ## 🎉 Novedades recientes
 
+- ✅ **Sistema de caché implementado** - Cache Manager con soporte para búsquedas individuales en servicios
+- ✅ **Optimización de rendimiento** - Documento completo de mejoras disponible en `PERFORMANCE-IMPROVEMENTS.md`
 - ✅ **Health Check con Terminus** - Endpoint `/health` para monitoreo de disponibilidad del backend y base de datos
 - ✅ **Refactorización de programación de clases** - Migrado a `startDateTime`/`endDateTime` con timestamptz nativo de PostgreSQL
 - ✅ **Manejo automático de zonas horarias** - Sin ambigüedad, conversiones automáticas por PostgreSQL
@@ -18,10 +20,6 @@ Este proyecto usa NestJS + Drizzle ORM (PostgreSQL) y contiene la lógica para u
 - ✅ **Módulo de autenticación completo** con JWT y bcrypt
 - ✅ **Módulo de inscripciones a clases** (ClassEnrollments) con validaciones de negocio
 - ✅ **Guards y decoradores** para protección de rutas
-- ✅ **Migración completa de Prisma a Drizzle ORM**
-- 📚 **Guías de implementación** disponibles:
-  - `GYM-OWNERSHIP-STRATEGY.md` - Estrategia de control de acceso por gimnasio
-  - `REFRESH-TOKEN-IMPLEMENTATION.md` - Guía completa de refresh tokens con rotación
 
 ## 🌍 Manejo de Zonas Horarias
 
@@ -37,12 +35,13 @@ La aplicación utiliza **timestamp with time zone** nativo de PostgreSQL para la
   - ✅ Queries SQL simplificados con operadores nativos de fecha
 
 **Ejemplo de uso en el frontend:**
+
 ```typescript
 // Crear una clase en Colombia (UTC-5)
 const classData = {
-  name: "Morning WOD",
-  startDateTime: "2025-11-15T09:00:00-05:00", // 9 AM Colombia
-  endDateTime: "2025-11-15T10:00:00-05:00",   // 10 AM Colombia
+  name: 'Morning WOD',
+  startDateTime: '2025-11-15T09:00:00-05:00', // 9 AM Colombia
+  endDateTime: '2025-11-15T10:00:00-05:00', // 10 AM Colombia
   // ... otros campos
 };
 
@@ -57,6 +56,7 @@ console.log(classDateTime.toLocaleString()); // "11/15/2025, 9:00:00 AM"
 - **Framework:** NestJS v11.0.1
 - **ORM:** Drizzle ORM (esquema en `src/drizzle/schema.ts`)
 - **Base de datos:** PostgreSQL con enums nativos
+- **Caché:** Cache Manager de NestJS
 - **Autenticación:** JWT + bcryptjs (10 rounds)
 - **Health Checks:** @nestjs/terminus para monitoreo de disponibilidad
 - **Validación:** class-validator y class-transformer
@@ -100,6 +100,7 @@ pnpm run drizzle:migrate
 ## Funcionalidades principales
 
 ### 🏥 Health Check (Health)
+
 - Endpoint `/health` para monitoreo de disponibilidad del servidor
 - **Verificación de base de datos** con Drizzle ORM
 - **Verificación de memoria heap** (límite: 150MB)
@@ -109,6 +110,7 @@ pnpm run drizzle:migrate
 - **Uso recomendado:** Validación de disponibilidad antes de permitir operaciones en el frontend
 
 **Respuesta exitosa (200):**
+
 ```json
 {
   "status": "ok",
@@ -122,6 +124,7 @@ pnpm run drizzle:migrate
 ```
 
 **Respuesta de error (503):**
+
 ```json
 {
   "status": "error",
@@ -136,6 +139,7 @@ pnpm run drizzle:migrate
 ```
 
 ### 🔐 Autenticación (Auth)
+
 - Login con email y password
 - Validación de credenciales con bcrypt
 - Generación de tokens JWT
@@ -143,7 +147,9 @@ pnpm run drizzle:migrate
 - Guards para proteger rutas por autenticación y roles
 
 ### 👥 Gestión de Usuarios (Users)
+
 - CRUD completo con validación de DTOs
+- **Sistema de caché** implementado para búsquedas individuales (findOne)
 - **Validaciones de propiedad de gimnasio (Gym Ownership)**
   - SUPER_ADMIN: Acceso total sin restricciones
   - ADMIN/COACH: Solo pueden gestionar usuarios de su gimnasio
@@ -155,33 +161,37 @@ pnpm run drizzle:migrate
 - Paginación en listados
 - Soft delete (isActive, isDeleted)
 - 49 tests unitarios (34 service + 15 controller)
-
 ### 🏢 Gestión de Gimnasios (Gyms)
+
 - CRUD completo para centros deportivos
+- **Sistema de caché** implementado para búsquedas individuales (findOne)
 - Información de contacto y ubicación
 - Paginación y filtrado
 - Soft delete
 - 37 tests unitarios
-
 ### 🤝 Membresías Usuario-Gimnasio (UserGyms)
+
 - Relación N-N entre usuarios y gimnasios
+- **Sistema de caché** implementado para búsquedas individuales (findOne)
 - Estados de membresía (ACTIVE, PENDING, PAUSED, CANCELLED, EXPIRED)
 - Tipos de membresía configurables
 - Fechas de inicio y fin
 - Validación de existencia de usuario y gimnasio
-- 38 tests unitarios
-
+- 38 tests unitariostencia de usuario y gimnasio
 ### 📅 Gestión de Clases (Classes)
+
 - CRUD de clases programadas
+- **Sistema de caché** implementado para búsquedas individuales (findOne)
 - **Programación con zona horaria:** Usa `startDateTime` y `endDateTime` con timestamp with time zone de PostgreSQL
 - Asignación de instructor (userGym)
 - Control de capacidad y duración
 - Estados de clase (SCHEDULED, ONGOING, COMPLETED, CANCELLED)
 - Dificultad y descripción
 - 26 tests unitarios + 48 tests e2e
-
 ### 📝 Inscripciones a Clases (ClassEnrollments)
+
 - Matrícula de usuarios en clases
+- **Sistema de caché** implementado para búsquedas individuales (findOne)
 - **Validación de inscripción temprana:** Los usuarios solo pueden inscribirse hasta 2 horas antes del inicio de la clase
 - **Validación de duplicados:** No se permiten inscripciones duplicadas en la misma clase
 - **Bypass SUPER_ADMIN:** El rol SUPER_ADMIN puede inscribir a cualquier usuario sin restricciones
@@ -219,7 +229,7 @@ Las entidades principales están modeladas en `src/drizzle/schema.ts` usando Dri
 
 ### Tablas principales
 
-- **User:** Representa usuarios del sistema (admins, coaches, members). 
+- **User:** Representa usuarios del sistema (admins, coaches, members).
   - Campos clave: `id` (UUID), `email` (único), `password` (hash bcrypt), `firstName`, `lastName`, `phone`, `dateOfBirth`, `role`, `isActive`, `isDeleted`
   - Índices en: `email`, `role`, `isDeleted`
 
@@ -262,6 +272,7 @@ Drizzle ORM maneja las relaciones mediante el sistema de `relations()`:
 ### Soft Delete Pattern
 
 Todas las entidades usan soft delete con los campos:
+
 - `isActive`: boolean (indica si el registro está activo)
 - `isDeleted`: boolean (indica si el registro fue "eliminado")
 
@@ -302,6 +313,7 @@ El proyecto implementa autenticación con JWT usando @nestjs/jwt y @nestjs/passp
 ### Cómo usar la autenticación
 
 1. **Crear un usuario:**
+
 ```bash
 POST http://localhost:3000/users
 Content-Type: application/json
@@ -318,6 +330,7 @@ Content-Type: application/json
 ```
 
 2. **Login:**
+
 ```bash
 POST http://localhost:3000/auth
 Content-Type: application/json
@@ -342,6 +355,7 @@ Content-Type: application/json
 ```
 
 3. **Acceder a rutas protegidas:**
+
 ```bash
 GET http://localhost:3000/auth/profile
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
@@ -357,13 +371,13 @@ const checkBackendHealth = async (): Promise<boolean> => {
   try {
     const response = await fetch('http://localhost:3000/health');
     const data = await response.json();
-    
+
     // Verificar que el status sea 'ok'
     if (response.ok && data.status === 'ok') {
       console.log('✅ Backend disponible:', data);
       return true;
     }
-    
+
     // Backend respondió pero tiene problemas (DB caída, etc.)
     console.warn('⚠️ Backend con problemas:', data.error);
     return false;
@@ -377,20 +391,20 @@ const checkBackendHealth = async (): Promise<boolean> => {
 // Usar en tu aplicación
 const App = () => {
   const [backendAvailable, setBackendAvailable] = useState(false);
-  
+
   useEffect(() => {
     // Verificar al montar el componente
     checkBackendHealth().then(setBackendAvailable);
-    
+
     // Verificar periódicamente cada 30 segundos
     const interval = setInterval(async () => {
       const isAvailable = await checkBackendHealth();
       setBackendAvailable(isAvailable);
     }, 30000);
-    
+
     return () => clearInterval(interval);
   }, []);
-  
+
   if (!backendAvailable) {
     return (
       <div className="error-screen">
@@ -399,12 +413,13 @@ const App = () => {
       </div>
     );
   }
-  
+
   return <YourApp />;
 };
 ```
 
 **Recomendaciones:**
+
 - ✅ Llama a `/health` al iniciar la aplicación para verificar disponibilidad
 - ✅ Implementa verificación periódica (cada 30-60 segundos) en segundo plano
 - ✅ Bloquea la UI o muestra un mensaje cuando `status !== 'ok'`
@@ -461,6 +476,7 @@ docker compose up -d
 ```
 
 Esto iniciará:
+
 - PostgreSQL 17 en puerto 5432
 - Volumen persistente en `./postgres-data`
 
@@ -544,26 +560,28 @@ pnpm run test:cov
 #### Tests E2E (111 tests)
 
 ✅ **Auth & Gyms Flow** (8 tests):
-  - Login exitoso con SUPER_ADMIN
-  - Validación de credenciales inválidas
-  - Obtención de listado de gimnasios con autenticación
-  - Acceso denegado sin token
-  - Acceso denegado con token inválido
-  - Obtención de gimnasio específico por ID
-  - Refresh de tokens
-  - Flujo completo: Login → Get Gyms → Refresh Token
+
+- Login exitoso con SUPER_ADMIN
+- Validación de credenciales inválidas
+- Obtención de listado de gimnasios con autenticación
+- Acceso denegado sin token
+- Acceso denegado con token inválido
+- Obtención de gimnasio específico por ID
+- Refresh de tokens
+- Flujo completo: Login → Get Gyms → Refresh Token
 
 ✅ **Users CRUD Flow** (40 tests): CRUD completo de usuarios con validaciones
 ✅ **UserGyms CRUD Flow** (27 tests): Gestión de membresías usuario-gimnasio
 ✅ **Classes CRUD Flow** (36 tests): Gestión completa de clases programadas con validaciones de gimnasio e instructor
 ✅ **ClassEnrollments CRUD Flow** (36 tests):
-  - Autorización por roles (SUPER_ADMIN, ADMIN, COACH, MEMBER)
-  - Validación de inscripción hasta 2 horas antes de la clase
-  - Validación de duplicados (no se permite inscribir dos veces a la misma clase)
-  - Validación de pertenencia al mismo gimnasio (class y userGym)
-  - Estados de inscripción (ENROLLED, ATTENDED, ABSENT, CANCELLED)
-  - Paginación y filtrado
-  - Soft delete y ciclo de vida completo
+
+- Autorización por roles (SUPER_ADMIN, ADMIN, COACH, MEMBER)
+- Validación de inscripción hasta 2 horas antes de la clase
+- Validación de duplicados (no se permite inscribir dos veces a la misma clase)
+- Validación de pertenencia al mismo gimnasio (class y userGym)
+- Estados de inscripción (ENROLLED, ATTENDED, ABSENT, CANCELLED)
+- Paginación y filtrado
+- Soft delete y ciclo de vida completo
 
 **Total: 195 tests (84 unitarios + 111 e2e)** - 100% pasando ✅
 
@@ -590,6 +608,7 @@ Los tests end-to-end utilizan una base de datos real y comparten el mismo entorn
 Cuando los tests e2e se ejecutan en paralelo (comportamiento por defecto de Jest), múltiples suites pueden intentar hacer seed de la base de datos simultáneamente, causando condiciones de carrera y fallos intermitentes. La ejecución secuencial elimina estos problemas al costo de un tiempo de ejecución ligeramente mayor (~8-10 segundos total).
 
 Si necesitas ejecutar un archivo de tests específico en paralelo (por ejemplo, durante desarrollo), puedes hacerlo directamente:
+
 ```powershell
 pnpm test:e2e -- class-enrollments.e2e-spec.ts
 ```
@@ -640,20 +659,20 @@ drizzle/              # Migraciones generadas por Drizzle Kit
 
 ## Scripts disponibles (package.json)
 
-| Comando | Descripción |
-|---------|-------------|
-| `pnpm run start:dev` | Inicia servidor en modo desarrollo con hot-reload |
-| `pnpm run build` | Compila el proyecto TypeScript |
-| `pnpm run start:prod` | Inicia servidor en modo producción |
-| `pnpm test` | Ejecuta todos los tests unitarios |
-| `pnpm run test:watch` | Ejecuta tests en modo watch |
-| `pnpm run test:cov` | Genera reporte de cobertura de tests |
-| `pnpm test:e2e` | Ejecuta tests e2e secuencialmente (--runInBand) |
-| `pnpm run drizzle:generate` | Genera migraciones desde schema.ts |
-| `pnpm run drizzle:migrate` | Aplica migraciones a la base de datos |
-| `pnpm run drizzle:studio` | Abre Drizzle Studio (UI para BD) |
-| `pnpm run lint` | Ejecuta ESLint y corrige errores |
-| `pnpm run format` | Formatea código con Prettier |
+| Comando                     | Descripción                                       |
+| --------------------------- | ------------------------------------------------- |
+| `pnpm run start:dev`        | Inicia servidor en modo desarrollo con hot-reload |
+| `pnpm run build`            | Compila el proyecto TypeScript                    |
+| `pnpm run start:prod`       | Inicia servidor en modo producción                |
+| `pnpm test`                 | Ejecuta todos los tests unitarios                 |
+| `pnpm run test:watch`       | Ejecuta tests en modo watch                       |
+| `pnpm run test:cov`         | Genera reporte de cobertura de tests              |
+| `pnpm test:e2e`             | Ejecuta tests e2e secuencialmente (--runInBand)   |
+| `pnpm run drizzle:generate` | Genera migraciones desde schema.ts                |
+| `pnpm run drizzle:migrate`  | Aplica migraciones a la base de datos             |
+| `pnpm run drizzle:studio`   | Abre Drizzle Studio (UI para BD)                  |
+| `pnpm run lint`             | Ejecuta ESLint y corrige errores                  |
+| `pnpm run format`           | Formatea código con Prettier                      |
 
 ## Configuración de Drizzle ORM
 
@@ -665,6 +684,7 @@ El archivo `drizzle.config.ts` en la raíz del proyecto configura:
 - **Conexión:** Variable de entorno `DATABASE_URL`
 
 ## Generar un secret en powershell
+
 ```bash
 [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 ```
@@ -691,15 +711,6 @@ PORT=3000
 ```
 
 ## Notas finales y mejores prácticas
-
-### Migración de Prisma a Drizzle ORM
-
-Este proyecto fue migrado de Prisma a Drizzle ORM para:
-- ✅ Mayor flexibilidad y control sobre las queries SQL
-- ✅ Mejor rendimiento en consultas complejas
-- ✅ Type-safety completo con TypeScript
-- ✅ Migraciones más predecibles y transparentes
-- ✅ Drizzle Studio para gestión visual de datos
 
 ### Seguridad
 
@@ -736,65 +747,70 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 ### Troubleshooting
 
 **Error: "Cannot find module '@/drizzle/schema'"**
+
 - Verifica que `tsconfig.json` tenga el path alias configurado: `"@/*": ["src/*"]`
 - Ejecuta `pnpm run build` para asegurar que TypeScript compile correctamente
 
 **Error: "Missing required environment variable: DATABASE_URL"**
+
 - Verifica que el `.env` esté en `backend-app/` y tenga `DATABASE_URL` definido
 - Reinicia el servidor después de agregar variables de entorno
 
 **Tests fallando con "Cannot find module"**
-- Verifica que `jest.config` en `package.json` tenga `moduleNameMapper` configurado
-- Ejecuta `pnpm install` para asegurar todas las dependencias
 
+- Verifica que `jest.config` en `package.json` tenga `moduleNameMapper` configurado
 ## Próximos pasos sugeridos
 
-1. 🏥 **Mejorar Health Checks:**
+1. 🚀 **Implementar mejoras de rendimiento:**
+   - Implementar Redis para caché distribuido
+   - Optimizar pool de conexiones PostgreSQL
+   - Agregar compresión HTTP
+   - Implementar rate limiting
+   - Optimizar queries N+1
+   - Implementar logging asíncrono con Pino
+
+2. 🔄 **Implementar refresh tokens:**
+   - Agregar tabla de refresh tokens a la BD
+   - Implementar rotación automática de tokens
+   - Agregar endpoints de revocación (`/auth/refresh`, `/auth/revoke`, `/auth/sessions`)
+   - Mejorar seguridad con tokens de larga duración
+
+3. 🏥 **Mejorar Health Checks:**
    - ✅ Health check básico implementado con Terminus
    - Agregar health checks adicionales (Redis, servicios externos, etc.)
    - Implementar métricas de rendimiento (response time, throughput)
    - Configurar alertas automáticas cuando health check falle
    - Integrar con herramientas de monitoreo (Prometheus, Grafana, DataDog)
 
-2. 🔐 **Implementar guards de ownership en controllers:**
-   - ✅ Revisar `GYM-OWNERSHIP-STRATEGY.md` para estrategia completa
+4. 🔐 **Implementar guards de ownership en controllers:**
    - Crear guards reutilizables para validación en controllers
    - Aplicar decoradores de ownership en endpoints
    - Reducir código duplicado en validaciones
 
-3. 🔄 **Implementar refresh tokens:**
-   - ✅ Revisar `REFRESH-TOKEN-IMPLEMENTATION.md` para guía completa
-   - Agregar tabla de refresh tokens a la BD
-   - Implementar rotación automática de tokens
-   - Agregar endpoints de revocación (`/auth/refresh`, `/auth/revoke`, `/auth/sessions`)
-   - Mejorar seguridad con tokens de larga duración
-
-4. 🔍 **Implementar filtros y búsqueda:**
+5. 🔍 **Implementar filtros y búsqueda:**
    - Búsqueda de clases por fecha, gimnasio, instructor
    - Filtros avanzados en paginación
    - Ordenamiento personalizado
    - Búsqueda full-text en nombres y descripciones
 
-5. 📧 **Notificaciones:**
+6. 📧 **Notificaciones:**
    - Email al registrarse un usuario
    - Recordatorios de clases
    - Notificaciones de cambios en membresía
    - Integración con servicios de email (SendGrid, AWS SES)
 
-6. 🏋️ **Lógica de negocio adicional:**
+7. 🏋️ **Lógica de negocio adicional:**
    - Validar que usuario tenga membresía activa antes de inscribirse a clase
    - Verificar capacidad de clase antes de inscripción
    - Control de asistencia y estadísticas
    - Dashboard de métricas por gimnasio
 
-7. 📊 **Mejoras en la documentación:**
+8. 📊 **Mejoras en la documentación:**
    - ✅ Tests e2e documentados
    - ✅ Guías de implementación creadas
    - ✅ Health checks documentados
-   - Agregar diagramas de flujo
-   - Documentar patrones de diseño utilizados
-   - ✅ Tests e2e documentados
-   - ✅ Guías de implementación creadas
+   - ✅ Documento de mejoras de rendimiento
+   - ✅ Guía de implementación de refresh tokens
    - Agregar diagramas de flujo
    - Documentar patrones de diseño utilizados
 
@@ -805,26 +821,21 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 - **Error: "Nest can't resolve dependencies..."**
   - Asegúrate de que todos los módulos estén correctamente importados
   - Verifica que AuthModule esté importado en módulos que usen el decorador @Auth()
-  
 - **Error: "relation does not exist"**
   - Ejecuta las migraciones: `pnpm run drizzle:migrate`
   - Verifica que DATABASE_URL sea correcta
-  
 - **Tests fallan con "Cannot find module"**
   - Ejecuta `pnpm install` para instalar todas las dependencias
   - Verifica que los paths en tsconfig.json estén correctos
-  
 - **Tests e2e fallan intermitentemente cuando se ejecutan todos juntos**
   - Esto indica un problema de paralelización
   - Verifica que el script test:e2e en package.json tenga el flag `--runInBand`
   - Debería ser: `"test:e2e": "jest --config ./test/jest-e2e.json --runInBand"`
   - El flag `--runInBand` ejecuta los tests secuencialmente para evitar conflictos de base de datos
-  
 - **Tests e2e pasan individualmente pero fallan en conjunto**
   - Este es un síntoma clásico de tests ejecutándose en paralelo
   - Múltiples suites intentan hacer seed de la BD simultáneamente
   - Solución: Agregar `--runInBand` al comando test:e2e
-  
 - **Login siempre falla**
   - Verifica que la contraseña esté hasheada en la BD
   - Revisa que el JWT_SECRET esté configurado en .env
@@ -846,27 +857,11 @@ Este proyecto fue migrado de Prisma a Drizzle ORM para:
 
 ### Guías de implementación incluidas
 
-- 📘 **GYM-OWNERSHIP-STRATEGY.md** - Estrategia completa para control de acceso multi-tenant por gimnasio
-  - Creación de guards reutilizables
-  - Decoradores compuestos para ownership
-  - Ejemplos de uso en controllers
-  - Arquitectura de validación por niveles
-
-- 📗 **REFRESH-TOKEN-IMPLEMENTATION.md** - Guía paso a paso para implementar refresh tokens
-  - Creación de tabla de refresh tokens
-  - Rotación automática de tokens
-  - Revocación de sesiones
-  - Auditoría de dispositivos activos
-  - Consideraciones de seguridad
+### Guías de implementación incluidas
 
 - 📙 **README.Docker.md** - Configuración y uso de Docker
   - Build y ejecución con Docker Compose
   - Despliegue en la nube
   - Referencias de mejores prácticas
-
-- 📕 **MIGRACION-TYPEORM.md** - Documentación del proceso de migración desde TypeORM
-- 📕 **PRISMA.md** - Notas sobre la migración desde Prisma
-
----
 
 ¿Preguntas o necesitas ayuda? Revisa los tests unitarios en `*.spec.ts` para ver ejemplos de uso de cada servicio.
