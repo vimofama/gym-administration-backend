@@ -49,6 +49,7 @@ describe('AuthService', () => {
     // Mock de JwtService
     mockJwtService = {
       signAsync: jest.fn(),
+      verifyAsync: jest.fn(),
     };
 
     // Mock de ConfigService
@@ -110,6 +111,19 @@ describe('AuthService', () => {
         email: loginDto.email,
       });
       expect(result).toEqual({
+        user: {
+          id: mockUser.id,
+          email: mockUser.email,
+          firstName: mockUser.firstName,
+          lastName: mockUser.lastName,
+          phone: mockUser.phone,
+          dateOfBirth: mockUser.dateOfBirth,
+          role: mockUser.role,
+          isActive: mockUser.isActive,
+          isDeleted: mockUser.isDeleted,
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
         access_token: 'mock-access-token',
         refresh_token: 'mock-refresh-token',
       });
@@ -155,6 +169,159 @@ describe('AuthService', () => {
       );
       await expect(service.login(loginDto)).rejects.toThrow(
         'Error during login',
+      );
+    });
+  });
+
+  describe('refreshToken', () => {
+    const refreshToken = 'valid-refresh-token';
+    const mockPayload = {
+      sub: mockUser.id,
+      email: mockUser.email,
+    };
+
+    beforeEach(() => {
+      // Mock verifyRefreshToken method
+      jest.spyOn(service, 'verifyRefreshToken');
+    });
+
+    it('should refresh token successfully and return user with new tokens', async () => {
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser);
+      mockJwtService.signAsync.mockResolvedValueOnce('new-access-token');
+      mockJwtService.signAsync.mockResolvedValueOnce('new-refresh-token');
+      mockConfigService.get.mockReturnValue('test-refresh-secret');
+
+      const result = await service.refreshToken(refreshToken);
+
+      expect(service.verifyRefreshToken).toHaveBeenCalledWith(refreshToken);
+      expect(mockDrizzle.query.users.findFirst).toHaveBeenCalled();
+      expect(mockJwtService.signAsync).toHaveBeenCalledTimes(2);
+      expect(result).toEqual({
+        user: {
+          id: mockUser.id,
+          email: mockUser.email,
+          firstName: mockUser.firstName,
+          lastName: mockUser.lastName,
+          phone: mockUser.phone,
+          dateOfBirth: mockUser.dateOfBirth,
+          role: mockUser.role,
+          isActive: mockUser.isActive,
+          isDeleted: mockUser.isDeleted,
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
+        access_token: 'new-access-token',
+        refresh_token: 'new-refresh-token',
+      });
+    });
+
+    it('should throw UnauthorizedException when refresh token is invalid', async () => {
+      (service.verifyRefreshToken as jest.Mock).mockRejectedValue(
+        new UnauthorizedException('Invalid refresh token'),
+      );
+
+      await expect(service.refreshToken('invalid-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.refreshToken('invalid-token')).rejects.toThrow(
+        'Invalid refresh token',
+      );
+      expect(mockDrizzle.query.users.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('should throw UnauthorizedException when user not found', async () => {
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(null);
+
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        'User not found',
+      );
+    });
+
+    it('should throw UnauthorizedException when user is inactive', async () => {
+      const inactiveUser = { ...mockUser, isActive: false };
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(inactiveUser);
+
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        'User is inactive',
+      );
+    });
+
+    it('should throw UnauthorizedException when user is deleted', async () => {
+      const deletedUser = { ...mockUser, isDeleted: true };
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(deletedUser);
+
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        'User is inactive',
+      );
+    });
+
+    it('should throw InternalServerErrorException on service error', async () => {
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(
+        'Error during token refresh',
+      );
+    });
+
+    it('should not include password in sanitized user', async () => {
+      (service.verifyRefreshToken as jest.Mock).mockResolvedValue(mockPayload);
+      mockDrizzle.query.users.findFirst.mockResolvedValue(mockUser);
+      mockJwtService.signAsync.mockResolvedValueOnce('new-access-token');
+      mockJwtService.signAsync.mockResolvedValueOnce('new-refresh-token');
+      mockConfigService.get.mockReturnValue('test-refresh-secret');
+
+      const result = await service.refreshToken(refreshToken);
+
+      expect(result.user).not.toHaveProperty('password');
+    });
+  });
+
+  describe('verifyRefreshToken', () => {
+    it('should verify valid refresh token successfully', async () => {
+      const token = 'valid-refresh-token';
+      const payload = { sub: 'user-id', email: 'test@example.com' };
+      
+      mockJwtService.verifyAsync.mockResolvedValue(payload);
+      mockConfigService.get.mockReturnValue('test-refresh-secret');
+
+      const result = await service.verifyRefreshToken(token);
+
+      expect(mockJwtService.verifyAsync).toHaveBeenCalledWith(token, {
+        secret: 'test-refresh-secret',
+      });
+      expect(result).toEqual(payload);
+    });
+
+    it('should throw UnauthorizedException for invalid refresh token', async () => {
+      const token = 'invalid-refresh-token';
+      
+      mockJwtService.verifyAsync.mockRejectedValue(new Error('Invalid token'));
+      mockConfigService.get.mockReturnValue('test-refresh-secret');
+
+      await expect(service.verifyRefreshToken(token)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.verifyRefreshToken(token)).rejects.toThrow(
+        'Invalid refresh token',
       );
     });
   });

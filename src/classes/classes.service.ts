@@ -16,6 +16,8 @@ import { getUserGym, checkClassBelongsToGym, PaginationDto } from '@/common';
 import { and, eq } from 'drizzle-orm';
 import { ClassEntity } from '@/classes/entities/class.entity';
 import { UserEntity } from '@/users/entities/user.entity';
+import type { Cache } from 'cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 export interface findAllResponse {
   meta: {
@@ -33,6 +35,8 @@ export class ClassesService {
   constructor(
     @Inject(DrizzleProvider)
     private drizzle: NodePgDatabase<typeof sc>,
+    @Inject(CACHE_MANAGER)
+    private readonly cacheManager: Cache,
   ) {}
 
   async create(
@@ -185,6 +189,11 @@ export class ClassesService {
   }
 
   async findOne(id: string, user: UserEntity): Promise<ClassEntity> {
+    const cacheKey = `class_${id}_user_${user.id}`;
+
+    const cached = await this.cacheManager.get<ClassEntity>(cacheKey);
+    if (cached) return cached;
+
     try {
       // SUPER_ADMIN puede ver cualquier clase
       if (user.role === 'SUPER_ADMIN') {
@@ -225,6 +234,8 @@ export class ClassesService {
       if (!classes) {
         throw new NotFoundException(`Class with ID ${id} not found`);
       }
+
+      await this.cacheManager.set(cacheKey, classes);
 
       return classes;
     } catch (error) {

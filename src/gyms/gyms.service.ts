@@ -15,6 +15,8 @@ import { getUserGym, PaginationDto } from '@/common';
 import { eq } from 'drizzle-orm';
 import { GymEntity } from './entities/gym.entity';
 import { UserEntity } from '@/users/entities/user.entity';
+import type { Cache } from 'cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 @Injectable()
 export class GymsService {
@@ -23,6 +25,8 @@ export class GymsService {
   constructor(
     @Inject(DrizzleProvider)
     private readonly drizzle: NodePgDatabase<typeof sc>,
+    @Inject(CACHE_MANAGER)
+    private readonly cacheManager: Cache,
   ) {}
 
   async create(createGymDto: CreateGymDto): Promise<GymEntity> {
@@ -59,6 +63,11 @@ export class GymsService {
   }
 
   async findOne(id: string, user: UserEntity): Promise<GymEntity> {
+    const cacheKey = `gym_${id}_user_${user.id}`;
+
+    const cached = await this.cacheManager.get<GymEntity>(cacheKey);
+    if (cached) return cached;
+
     try {
       // SUPER_ADMIN puede ver cualquier gym sin necesidad de tener un UserGym
       if (user.role !== 'SUPER_ADMIN') {
@@ -84,6 +93,8 @@ export class GymsService {
       if (!gym) {
         throw new NotFoundException(`Gym with id ${id} not found`);
       }
+
+      await this.cacheManager.set(cacheKey, gym);
 
       return gym;
     } catch (error) {

@@ -10,10 +10,15 @@ import { UserGymsModule } from './user-gyms/user-gyms.module';
 import { ClassEnrollmentsModule } from './class-enrollments/class-enrollments.module';
 import { SeedModule } from './seed/seed.module';
 import { HealthModule } from './health/health.module';
+import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 300,
+    }),
     DrizzleModule,
     UsersModule,
     GymsModule,

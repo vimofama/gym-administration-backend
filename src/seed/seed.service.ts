@@ -24,52 +24,26 @@ export class SeedService {
 
   async runSeed() {
     try {
-      this.logger.log('🌱 Starting database seed...');
-
-      // 0. Clean existing data
-      this.logger.log('🧹 Cleaning existing data...');
       await this.cleanDatabase();
-      this.logger.log('✅ Database cleaned');
 
-      // 1. Seed Users
-      this.logger.log('👤 Seeding users...');
       const createdUsers = await this.seedUsers();
-      this.logger.log(`✅ Created ${createdUsers.length} users`);
 
-      // 2. Seed Gyms
-      this.logger.log('🏢 Seeding gyms...');
       const createdGyms = await this.seedGyms();
-      this.logger.log(`✅ Created ${createdGyms.length} gyms`);
 
-      // 3. Seed UserGyms
-      this.logger.log('🔗 Seeding user-gym relationships...');
       const createdUserGyms = await this.seedUserGyms(
         createdUsers,
         createdGyms,
       );
-      this.logger.log(
-        `✅ Created ${createdUserGyms.length} user-gym relationships`,
-      );
 
-      // 4. Seed Classes
-      this.logger.log('📅 Seeding classes...');
       const createdClasses = await this.seedClasses(
         createdGyms,
         createdUserGyms,
       );
-      this.logger.log(`✅ Created ${createdClasses.length} classes`);
 
-      // 5. Seed Class Enrollments
-      this.logger.log('📝 Seeding class enrollments...');
       const createdEnrollments = await this.seedClassEnrollments(
         createdClasses,
         createdUserGyms,
       );
-      this.logger.log(
-        `✅ Created ${createdEnrollments.length} class enrollments`,
-      );
-
-      this.logger.log('🎉 Database seed completed successfully!');
 
       return {
         success: true,
@@ -83,29 +57,21 @@ export class SeedService {
         },
       };
     } catch (error) {
-      this.logger.error('❌ Error seeding database:', error);
+      this.logger.error('Error seeding database:', error);
       throw error;
     }
   }
 
   private async cleanDatabase() {
-    // Delete in reverse order of dependencies to avoid foreign key constraints
-    this.logger.debug('  - Deleting class enrollments...');
     await this.drizzle.delete(sc.classEnrollments);
 
-    this.logger.debug('  - Deleting classes...');
     await this.drizzle.delete(sc.classes);
 
-    this.logger.debug('  - Deleting user-gym relationships...');
     await this.drizzle.delete(sc.userGyms);
 
-    this.logger.debug('  - Deleting gyms...');
     await this.drizzle.delete(sc.gyms);
 
-    this.logger.debug('  - Deleting users...');
     await this.drizzle.delete(sc.users);
-
-    this.logger.debug('  - All data cleaned successfully');
   }
 
   private async seedUsers() {
@@ -133,7 +99,6 @@ export class SeedService {
 
       if (user) {
         users.push(user);
-        this.logger.debug(`  - Created user: ${user.email} (${user.role})`);
       }
     }
 
@@ -162,7 +127,6 @@ export class SeedService {
 
       if (gym) {
         gyms.push(gym);
-        this.logger.debug(`  - Created gym: ${gym.name}`);
       }
     }
 
@@ -179,14 +143,12 @@ export class SeedService {
       // Find user by email
       const user = users.find((u) => u.email === userGymData.userEmail);
       if (!user) {
-        this.logger.warn(`  - User not found: ${userGymData.userEmail}`);
         continue;
       }
 
       // Find gym by name
       const gym = gyms.find((g) => g.name === userGymData.gymName);
       if (!gym) {
-        this.logger.warn(`  - Gym not found: ${userGymData.gymName}`);
         continue;
       }
 
@@ -205,9 +167,6 @@ export class SeedService {
 
       if (userGym) {
         userGyms.push(userGym);
-        this.logger.debug(
-          `  - Linked ${user.email} to ${gym.name} as ${userGymData.role}`,
-        );
       }
     }
 
@@ -224,7 +183,6 @@ export class SeedService {
       // Find gym by name
       const gym = gyms.find((g) => g.name === classData.gymName);
       if (!gym) {
-        this.logger.warn(`  - Gym not found: ${classData.gymName}`);
         continue;
       }
 
@@ -236,9 +194,6 @@ export class SeedService {
         .limit(1);
 
       if (!instructor) {
-        this.logger.warn(
-          `  - Instructor not found: ${classData.instructorEmail}`,
-        );
         continue;
       }
 
@@ -247,9 +202,6 @@ export class SeedService {
       );
 
       if (!instructorGym) {
-        this.logger.warn(
-          `  - Instructor not linked to gym: ${classData.instructorEmail}`,
-        );
         continue;
       }
 
@@ -287,7 +239,6 @@ export class SeedService {
 
       if (classRecord) {
         classes.push(classRecord);
-        this.logger.debug(`  - Created class: ${classRecord.name}`);
       }
     }
 
@@ -306,7 +257,6 @@ export class SeedService {
         (c) => c.name === enrollmentData.className,
       );
       if (!classRecord) {
-        this.logger.warn(`  - Class not found: ${enrollmentData.className}`);
         continue;
       }
 
@@ -318,7 +268,6 @@ export class SeedService {
         .limit(1);
 
       if (!user) {
-        this.logger.warn(`  - User not found: ${enrollmentData.userEmail}`);
         continue;
       }
 
@@ -328,9 +277,6 @@ export class SeedService {
       );
 
       if (!userGym) {
-        this.logger.warn(
-          `  - User not member of gym: ${enrollmentData.userEmail}`,
-        );
         continue;
       }
 
@@ -346,7 +292,6 @@ export class SeedService {
 
       if (enrollment) {
         enrollments.push(enrollment);
-        this.logger.debug(`  - Enrolled ${user.email} in ${classRecord.name}`);
       }
     }
 

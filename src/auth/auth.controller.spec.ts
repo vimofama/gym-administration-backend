@@ -28,6 +28,7 @@ describe('AuthController', () => {
 
   const mockAuthService = {
     login: jest.fn(),
+    refreshToken: jest.fn(),
     checkAuthStatus: jest.fn(),
   };
 
@@ -58,7 +59,21 @@ describe('AuthController', () => {
       };
 
       const expectedResult = {
+        user: {
+          id: mockUser.id,
+          email: mockUser.email,
+          firstName: mockUser.firstName,
+          lastName: mockUser.lastName,
+          phone: mockUser.phone,
+          dateOfBirth: mockUser.dateOfBirth,
+          role: mockUser.role,
+          isActive: mockUser.isActive,
+          isDeleted: mockUser.isDeleted,
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
         access_token: 'mock-jwt-token',
+        refresh_token: 'mock-refresh-token',
       };
 
       mockAuthService.login.mockResolvedValue(expectedResult);
@@ -116,6 +131,78 @@ describe('AuthController', () => {
       );
 
       await expect(controller.login(loginDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+    });
+  });
+
+  describe('refreshToken', () => {
+    it('should refresh token successfully and return user with new tokens', async () => {
+      const refreshToken = 'valid-refresh-token';
+      const expectedResult = {
+        user: {
+          id: mockUser.id,
+          email: mockUser.email,
+          firstName: mockUser.firstName,
+          lastName: mockUser.lastName,
+          phone: mockUser.phone,
+          dateOfBirth: mockUser.dateOfBirth,
+          role: mockUser.role,
+          isActive: mockUser.isActive,
+          isDeleted: mockUser.isDeleted,
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
+        access_token: 'new-access-token',
+        refresh_token: 'new-refresh-token',
+      };
+
+      mockAuthService.refreshToken.mockResolvedValue(expectedResult);
+
+      const result = await controller.refreshToken(refreshToken);
+
+      expect(result).toEqual(expectedResult);
+      expect(service.refreshToken).toHaveBeenCalledWith(refreshToken);
+      expect(service.refreshToken).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw UnauthorizedException with invalid refresh token', async () => {
+      const invalidRefreshToken = 'invalid-refresh-token';
+
+      mockAuthService.refreshToken.mockRejectedValue(
+        new UnauthorizedException('Invalid refresh token'),
+      );
+
+      await expect(controller.refreshToken(invalidRefreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(controller.refreshToken(invalidRefreshToken)).rejects.toThrow(
+        'Invalid refresh token',
+      );
+      expect(service.refreshToken).toHaveBeenCalledWith(invalidRefreshToken);
+    });
+
+    it('should throw UnauthorizedException when user not found', async () => {
+      const refreshToken = 'valid-refresh-token';
+
+      mockAuthService.refreshToken.mockRejectedValue(
+        new UnauthorizedException('User not found'),
+      );
+
+      await expect(controller.refreshToken(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(service.refreshToken).toHaveBeenCalledWith(refreshToken);
+    });
+
+    it('should throw InternalServerErrorException on service error', async () => {
+      const refreshToken = 'valid-refresh-token';
+
+      mockAuthService.refreshToken.mockRejectedValue(
+        new InternalServerErrorException('Error during token refresh'),
+      );
+
+      await expect(controller.refreshToken(refreshToken)).rejects.toThrow(
         InternalServerErrorException,
       );
     });

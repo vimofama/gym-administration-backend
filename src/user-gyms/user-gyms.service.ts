@@ -17,6 +17,8 @@ import { and, eq } from 'drizzle-orm';
 import { PaginationDto, getUserGym } from '@/common';
 import { userGyms } from '../drizzle/schema';
 import { UserEntity } from '@/users/entities/user.entity';
+import type { Cache } from 'cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 @Injectable()
 export class UserGymsService {
@@ -25,6 +27,8 @@ export class UserGymsService {
   constructor(
     @Inject(DrizzleProvider)
     private readonly drizzle: NodePgDatabase<typeof sc>,
+    @Inject(CACHE_MANAGER)
+    private readonly cacheManager: Cache,
   ) {}
 
   async create(
@@ -135,6 +139,11 @@ export class UserGymsService {
   }
 
   async findOne(id: string, user: UserEntity): Promise<UserGymEntity> {
+    const cacheKey = `userGym_${id}_user_${user.id}`;
+
+    const cached = await this.cacheManager.get<UserGymEntity>(cacheKey);
+    if (cached) return cached;
+
     try {
       const targetUserGym = await this.drizzle.query.userGyms.findFirst({
         where: and(eq(sc.userGyms.id, id), eq(sc.userGyms.isDeleted, false)),
@@ -161,6 +170,8 @@ export class UserGymsService {
           );
         }
       }
+
+      await this.cacheManager.set(cacheKey, targetUserGym);
 
       return targetUserGym;
     } catch (error) {

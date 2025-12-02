@@ -1,17 +1,4 @@
 services:
-  server:
-    build:
-      context: .
-    environment:
-      NODE_ENV: production
-      JWT_SECRET: ${JWT_SECRET}
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/crossfit_db
-    ports:
-      - 3000:3000
-    depends_on:
-      db:
-        condition: service_healthy
-
   db:
     image: postgres:17
     restart: always

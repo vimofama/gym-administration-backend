@@ -17,6 +17,8 @@ import { ClassEnrollmentEntity } from './entities/class-enrollment.entity';
 import { classEnrollments } from '../drizzle/schema';
 import { getUserGym, PaginationDto } from '@/common';
 import { UserEntity } from '@/users/entities/user.entity';
+import type { Cache } from 'cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 @Injectable()
 export class ClassEnrollmentsService {
@@ -25,6 +27,8 @@ export class ClassEnrollmentsService {
   constructor(
     @Inject(DrizzleProvider)
     private readonly drizzle: NodePgDatabase<typeof sc>,
+    @Inject(CACHE_MANAGER)
+    private readonly cacheManager: Cache,
   ) {}
 
   async create(
@@ -160,6 +164,11 @@ export class ClassEnrollmentsService {
   }
 
   async findOne(id: string, user: UserEntity): Promise<ClassEnrollmentEntity> {
+    const cacheKey = `classEnrollment_${id}_user_${user.id}`;
+
+    const cached = await this.cacheManager.get<ClassEnrollmentEntity>(cacheKey);
+    if (cached) return cached;
+
     // Obtener el userGym del usuario autenticado
     const userGym = await getUserGym(this.drizzle, user.id);
 
@@ -182,6 +191,8 @@ export class ClassEnrollmentsService {
     if (!classEnrollment) {
       throw new NotFoundException(`Class enrollment with ID ${id} not found`);
     }
+
+    await this.cacheManager.set(cacheKey, classEnrollment);
 
     return classEnrollment;
   }
